@@ -1,0 +1,53 @@
+version: '3.8'
+
+# DVWA - Damn Vulnerable Web Application
+# For SQLi Agent Testing
+
+services:
+  dvwa:
+    image: vulnerables/web-dvwa
+    container_name: dvwa
+    ports:
+      - "8080:80"
+    environment:
+      - MYSQL_HOSTNAME=db
+      - MYSQL_DATABASE=dvwa
+      - MYSQL_USERNAME=dvwa
+      - MYSQL_PASSWORD=p@ssw0rd
+    depends_on:
+      - db
+    networks:
+      - dvwa-network
+    restart: unless-stopped
+
+  db:
+    image: mysql:5.7
+    container_name: dvwa-db
+    environment:
+      - MYSQL_ROOT_PASSWORD=dvwa
+      - MYSQL_DATABASE=dvwa
+      - MYSQL_USER=dvwa
+      - MYSQL_PASSWORD=p@ssw0rd
+    volumes:
+      - dvwa-db-data:/var/lib/mysql
+    networks:
+      - dvwa-network
+    restart: unless-stopped
+
+networks:
+  dvwa-network:
+    driver: bridge
+
+volumes:
+  dvwa-db-data:
+
+# Usage:
+# 1. Start DVWA: docker-compose up -d
+# 2. Access DVWA: http://localhost:8080
+# 3. Login: admin / password
+# 4. Click "Create / Reset Database" on first run
+# 5. Set security level to "Low" under DVWA Security
+# 6. Navigate to SQL Injection page to test
+
+# Stop DVWA: docker-compose down
+# Remove data: docker-compose down -v

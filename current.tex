@@ -1,0 +1,217 @@
+\documentclass[11pt, aspectratio=169]{beamer}
+
+% --- PACKAGES ---
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{lmodern}
+
+% --- THEME SETTINGS ---
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{} % Remove navigation symbols
+\setbeamertemplate{footline}[frame number] % Show slide numbers
+
+% --- TITLE PAGE INFORMATION ---
+\title[Agentic AI for OWASP Detection]{Agentic AI for OWASP Vulnerability Detection}
+\subtitle{Leveraging LLM Agents for Autonomous Web Penetration Testing}
+
+% Placeholder for 3 names, enrollments, and instructor
+\author[Team Presentation]{
+  Pratik Singh (Enrollment: 22MCCE24) \\
+  Shiva Karthikeya (Enrollment: 22MCCE26) \\
+  Sai Mahidhar (Enrollment: 25MCMT29) \\
+  \vspace{0.6cm}
+  \textbf{Instructor:} Dr. Wilson Naik
+}
+
+\institute[University/College]{School of Computer and Info. Sciences}
+\date{\today}
+
+% --- DOCUMENT BEGINS ---
+\begin{document}
+
+% Slide 1: Title Page
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% Slide 2: Introduction
+\begin{frame}{Introduction \& Motivation}
+  \begin{itemize}
+    \item \textbf{The Threat Landscape:} Web applications are prime targets for cyber-attacks across e-commerce, healthcare, and finance.
+    \item \textbf{OWASP Top 10:} SQL Injection (SQLi) remains one of the most critical and prevalent vulnerabilities.
+    \item \textbf{Limitations of Traditional Pentesting:}
+    \begin{itemize}
+      \item Relies heavily on manual inspection or tools like Burp Suite and sqlmap.
+      \item Time-consuming and requires deep security expertise.
+      \item Struggles to scale with increasingly complex web architectures.
+    \end{itemize}
+    \item \textbf{The Need:} A shift towards autonomous, proactive, and scalable security testing mechanisms.
+  \end{itemize}
+\end{frame}
+
+% Slide 3: Emergence of Agentic AI
+\begin{frame}{The Emergence of Agentic AI in Cybersecurity}
+  \begin{itemize}
+    \item \textbf{What are LLM Agents?} Large Language Models acting as autonomous entities capable of reasoning, planning, and executing security workflows.
+    \item \textbf{Current Landscape:} Frameworks like PentestGPT, VulnBot, and HackSynth explored automation but face critical gaps:
+    \begin{itemize}
+      \item \textit{Limited Autonomy:} Function more as assistants than self-directing agents.
+      \item \textit{Weak Multi-turn Reasoning:} Loss of context across long test cycles.
+      \item \textit{Fragmented Reporting:} Lack of standardized, professional reporting.
+    \end{itemize}
+    \item \textbf{The Goal:} Fully autonomous AI agents that can orchestrate tools, analyze responses, and adapt their strategies like human hackers.
+  \end{itemize}
+\end{frame}
+
+% Slide 4: Proposed Framework Overview
+\begin{frame}{Proposed Framework: An Overview}
+  \begin{itemize}
+    \item An LLM-powered multi-agent framework designed to automate the entire SQLi testing lifecycle.
+    \item \textbf{Key Capabilities:}
+    \begin{itemize}
+      \item \textbf{Multi-Model Support:} Seamlessly integrates multiple LLMs (Gemini, GPT-4, DeepSeek, Llama).
+      \item \textbf{ReAct Loop Integration:} Employs a continuous "Thought $\rightarrow$ Action $\rightarrow$ Observation" cycle.
+      \item \textbf{Retrieval-Augmented Generation (RAG):} Uses vector databases (Pinecone) for contextual memory and better decision-making.
+      \item \textbf{Automated Reporting:} Generates comprehensive, reproducible PDF audit reports.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% Slide 5: System Architecture
+\begin{frame}{Multi-Agent System Architecture}
+  The architecture is built on three primary layers:
+  \vspace{0.3cm}
+  \begin{enumerate}
+    \item \textbf{Agent Orchestration Layer:} 
+    \begin{itemize}
+        \item The "Brain". Uses LangChain and an AgentExecutor to manage the ReAct reasoning loop.
+    \end{itemize}
+    \vspace{0.2cm}
+    \item \textbf{Toolchain Integration Layer:}
+    \begin{itemize}
+        \item Provides sandboxed wrappers for tools.
+        \item Includes web automation (Playwright), CLI tools (sqlmap, curl), and RAG search.
+    \end{itemize}
+    \vspace{0.2cm}
+    \item \textbf{Reporting and Analytics Layer:}
+    \begin{itemize}
+        \item Consumes deterministic logs.
+        \item Synthesizes executive summaries and visual statistics.
+    \end{itemize}
+  \end{enumerate}
+\end{frame}
+
+% Slide 6: Agent Control & Safety Guardrails
+\begin{frame}{Agent Control \& Safety Guardrails}
+  To ensure experiments are repeatable and safe, the Agent is controlled by strict prompt engineering rules:
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item \textbf{Strict Scope:} The agent is explicitly forbidden from testing outside the targeted vulnerability (e.g., no XSS scanning).
+    \item \textbf{Forced Execution Workflow:} Must generate exactly 5 payloads for each of the 4 SQLi techniques (Total = 20 payloads).
+    \item \textbf{State Management:} Forced explicit progress tracking to avoid getting stuck or losing context.
+    \item \textbf{Safety Guardrails:} Destructive database commands (e.g., \texttt{DROP TABLE}) are strictly blocked to prevent system damage.
+  \end{itemize}
+\end{frame}
+
+% Slide 7: Automated SQLi Detection Workflow
+\begin{frame}{Automated SQLi Detection Workflow}
+  The end-to-end process follows four autonomous phases:
+  \vspace{0.3cm}
+  \begin{enumerate}
+    \item \textbf{Payload Generation:} The LLM crafts intelligent payloads based on the target context.
+    \item \textbf{Payload Execution:} Agents invoke HTTP requests or external tools to inject payloads.
+    \item \textbf{Response Interpretation:} The AI analyzes HTTP responses for behavioral anomalies, timing delays, or SQL error leaks.
+    \item \textbf{Result Aggregation:} Detections are scored for confidence, categorized, and permanently logged for reporting.
+  \end{enumerate}
+\end{frame}
+
+% Slide 8: Experimental Setup & Attack Taxonomy
+\begin{frame}{Experimental Setup \& Attack Taxonomy}
+  \textbf{Environment:} Damn Vulnerable Web Application (DVWA) hosted in an isolated Docker sandbox.
+  \vspace{0.4cm}
+  
+  \textbf{SQL Injection Techniques Tested:}
+  \begin{table}[]
+      \centering
+      \begin{tabular}{@{}ll@{}}
+      \toprule
+      \textbf{Technique} & \textbf{Example Payload Mechanism} \\ \midrule
+      Boolean-based & Forcing true evaluation (\texttt{1' OR '1'='1}) \\
+      Time-based & Inducing server delays (\texttt{1' AND SLEEP(5)}) \\
+      Error-based & Triggering verbose SQL errors (\texttt{updatexml(...)}) \\
+      Union-based & Appending queries (\texttt{UNION SELECT version()}) \\ \bottomrule
+      \end{tabular}
+  \end{table}
+\end{frame}
+
+% Slide 9: Evaluated LLM Agents
+\begin{frame}{Evaluated LLM Agents}
+  To benchmark reasoning performance, the framework was tested across multiple language models using identical environments and seeds.
+  \vspace{0.4cm}
+  \begin{itemize}
+      \item \textbf{Proprietary Models (High Capacity):}
+      \begin{itemize}
+          \item Gemini 2.0 Flash \& Gemini 2.5 Flash (Google AI)
+          \item GPT-4o mini \& GPT-4.1 nano (OpenAI)
+      \end{itemize}
+      \vspace{0.3cm}
+      \item \textbf{Open-Source Models (Smaller Architectures):}
+      \begin{itemize}
+          \item DeepSeek R1 0528 Qwen3 8B
+          \item Qwen3 30B A3B
+          \item Llama 4 Maverick
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% Slide 10: Performance Evaluation & Results
+\begin{frame}{Performance Evaluation \& Results}
+  \begin{itemize}
+    \item \textbf{The Baseline Winner:} Gemini 2.5 Flash achieved the highest success rate, successfully bypassing security with \textbf{85\% (17/20)} of its payloads.
+    \item \textbf{High-End vs. Small Models:}
+    \begin{itemize}
+        \item Proprietary models demonstrated strong capabilities in multi-step reasoning, adapting attack strategies on the fly.
+        \item Open-source models (DeepSeek, Qwen) struggled heavily (20-25\% success), frequently losing context across multi-turn workflows.
+    \end{itemize}
+    \item \textbf{Exploitation Impact:} The best agents not only found bugs but \textit{exfiltrated sensitive data} (database names, user info) and leveraged verbose SQL errors effectively.
+  \end{itemize}
+\end{frame}
+
+% Slide 11: Limitations & Future Work
+\begin{frame}{Limitations \& Future Work}
+  \textbf{Current Limitations:}
+  \begin{itemize}
+      \item Scope is currently restricted solely to SQL Injection.
+      \item High reliance on costly proprietary APIs for deep reasoning.
+      \item Occasional reasoning loops (getting stuck) in smaller models.
+  \end{itemize}
+  \vspace{0.3cm}
+  \textbf{Future Directions:}
+  \begin{itemize}
+      \item \textbf{Broader OWASP Coverage:} Expanding to XSS, CSRF, and SSRF.
+      \item \textbf{Reinforcement Learning:} Allowing agents to learn from past failed payloads across sessions.
+      \item \textbf{CI/CD Integration:} Embedding agents into software development pipelines for continuous, autonomous security testing.
+  \end{itemize}
+\end{frame}
+
+% Slide 12: Conclusion
+\begin{frame}{Conclusion}
+  \begin{itemize}
+    \item Agentic AI represents a paradigm shift in proactive cybersecurity.
+    \item By combining LLM reasoning, RAG databases, and multi-agent coordination, we can automate the complex workflows of human penetration testers.
+    \item The proposed framework proves that LLMs can autonomously discover and exploit vulnerabilities while providing transparent, reproducible, and audit-ready reports.
+    \item As models grow more efficient, autonomous pentesting will become an indispensable part of enterprise security.
+  \end{itemize}
+\end{frame}
+
+% Slide 13: Thank You
+\begin{frame}
+  \begin{center}
+    \Huge \textbf{Thank you for your attention!} \\
+    \vspace{1cm}
+    \Large Any questions?
+  \end{center}
+\end{frame}
+
+\end{document}

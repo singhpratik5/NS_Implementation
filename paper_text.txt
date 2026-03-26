@@ -1,0 +1,834 @@
+Leveraging LLM Agents for Autonomous Web
+Penetration Testing Targeting SQL Injection
+Vulnerability
+Phong Tran Thanh
+Information Security Lab, University of
+Information Technology (UIT)
+Vietnam National University Ho Chi Minh
+City (VNU-HCM)
+Ho Chi Minh City, Vietnam
+22521093@gm.uit.edu.vn
+Phuc Nguyen Le Bao
+Information Security Lab, University of
+Information Technology (UIT)
+Vietnam National University Ho Chi Minh
+City (VNU-HCM)
+Ho Chi Minh City, Vietnam
+22521131@gm.uit.edu.vn
+Trong-Nghia To
+Information Security Lab, University of
+Information Technology (UIT)
+Vietnam National University Ho Chi Minh
+City (VNU-HCM)
+Ho Chi Minh City, Vietnam
+nghiatt@uit.edu.vn
+Van-Hau Pham
+Information Security Lab, University of
+Information Technology (UIT)
+Vietnam National University Ho Chi Minh
+City (VNU-HCM)
+Ho Chi Minh City, Vietnam
+haupv@uit.edu.vn
+Phan The Duy
+Information Security Lab, University of
+Information Technology (UIT)
+Vietnam National University Ho Chi Minh
+City (VNU-HCM)
+Ho Chi Minh City, Vietnam
+duypt@uit.edu.vn
+Abstract—With the increasing ubiquity of web systems across
+various domains, they have become primary targets of cyber-
+attacks. Among these, SQL Injection (SQLi) remains one of
+the most critical and prevalent vulnerabilities, consistently listed
+in the OWASP Top 10. Early detection and mitigation of such
+flaws are crucial for ensuring information security. This paper
+presents the design and implementation of an automated SQLi
+penetration testing system based on a multi-agent architecture
+integrated with Large Language Models (LLMs) such as GPT-
+4, Gemini, and DeepSeek. The system enhances penetration
+testing by automating vulnerability detection, reducing reliance
+on manual effort, and supporting proactive defense strategies.
+The key contributions include: (i) flexible LLM integration,
+(ii) automated report generation with visual statistics, and (iii)
+comparative analysis of LLM performance against existing ap-
+proaches. The results demonstrate the potential of combining
+multi-agent systems and LLMs to improve both the efficiency
+and intelligence of penetration testing, laying the foundation for
+future smart and proactive cybersecurity systems.
+Index Terms—Penetration Testing; SQL Injection (SQLi);
+Large Language Models (LLMs); Multi-Agent System; Auto-
+mated Security Testing; Proactive Cybersecurity
+I. INTRODUCTION
+SQLi is one of the most critical and prevalent vulnerabilities
+in modern web applications. As highlighted in the OWASP Top
+10 [1], SQLi allows attackers to manipulate databases, steal
+sensitive information such as user credentials, or even gain
+full control of target systems. With the rapid expansion of
+web applications in domains like e-commerce, healthcare, and
+finance, mitigating SQLi risks has become an urgent security
+priority.
+Traditional penetration testing approaches, relying heavily
+on tools such as Burp Suite and sqlmap or manual inspections,
+are often time-consuming and require deep expertise in web
+security. As applications grow in complexity and scale, these
+conventional techniques struggle to remain efficient, scalable,
+and adaptable.
+Recent advances in artificial intelligence, particularly LLMs,
+have opened new possibilities for automating penetration
+testing. LLMs can reason, generate code, and understand
+natural language, enabling autonomous agents to craft attack
+payloads, analyze responses, and orchestrate multiple tools
+in a coordinated workflow. Systems like PTFusion [2] lever-
+age LLM-driven context-aware knowledge fusion to improve
+penetration testing effectiveness, while CurriculumPT [3] in-
+troduces curriculum-guided multi-agent strategies to progres-
+sively tackle complex tasks. AutoPT [4] further explores the
+feasibility of end-to-end automated web penetration testing,
+highlighting both the opportunities and current limitations of
+fully autonomous approaches.
+Recent efforts have explored integrating LLMs into penetra-
+tion testing workflows. Frameworks such as PentestGPT [5],
+VulnBot [6], and AutoPentest [7] demonstrated the feasibility
+of automating payload generation and black-box testing. Later
+systems including HackSynth [8], BreachSeek [9], PentestA-
+gent [10], and RedTeamLLM [11] extended this direction
+through multi-agent orchestration and contextual reasoning.
+However, existing frameworks remain limited by three major
+challenges:
+• Limited autonomy and scalability: many require extensive
+manual configuration and function more as assistants than
+as self-directing agents.
+• Weak multi-turn reasoning and memory: agents often
+fail to maintain long-term context or coordinate across
+subtasks.
+• Fragmented integration and reporting: most lack stan-
+dardized pipelines for tool orchestration and professional-
+grade, reproducible reports.
+2025 IEEE International Conference on Big Data (Big Data)
+979-8-3315-9447-3/25/$31.00 ©2025 IEEE
+5527
+2025 IEEE International Conference on Big Data (BigData) | 979-8-3315-9447-3/25/$31.00 ©2025 IEEE | DOI: 10.1109/BIGDATA66926.2025.11402114
+Authorized licensed use limited to: University of Hyderabad IG Memorial Library. Downloaded on March 14,2026 at 18:37:12 UTC from IEEE Xplore.  Restrictions apply. 
+TABLE I
+COMPARISON OF RECENT LLM-BASED PENTESTING FRAMEWORKS
+System
+Autonomy
+Multi-Agent
+Retrieval-Augmented Generation (RAG)
+Report
+PentestGPT [5]
+✗
+✓
+✗
+✗
+EnIGMA [12]
+✓
+✗
+✗
+✗
+HackSynth [8]
+✓
+✓
+✗
+✗
+VulnBot [6]
+✓
+✓
+✓
+✗
+AutoAttacker [13]
+✓
+✓
+✓
+✗
+Our Work
+✓
+✓
+✓
+✓
+To address these limitations, this study proposes an LLM-
+powered multi-agent framework that automates the entire
+SQLi testing lifecycle, from payload generation and exe-
+cution to analysis and reporting. The framework leverages
+LangChain and the ReAct reasoning loop for tool coordination,
+supports multiple LLMs, and benchmarks their performance
+on SQLi detection tasks. It further produces comprehensive,
+reproducible PDF reports containing statistical summaries and
+visualizations.
+The scope of this research focuses on four representative
+SQLi techniques: Boolean-based, Time-based, Error-based,
+and Union-based injections. These techniques were tested in a
+controlled environment using the Damn Vulnerable Web Ap-
+plication (DVWA) to ensure safety and reproducibility. Other
+vulnerabilities such as Cross-Site Scripting (XSS), Cross-Site
+Request Forgery (CSRF), and Server-Side Request Forgery
+(SSRF) remain outside this study’s scope.
+By combining LLM-driven reasoning with coordinated
+multi-agent execution, this work aims to advance the state
+of autonomous, scalable, and practical penetration testing for
+proactive web application security.
+II. RELATED WORKS
+This section reviews prior research in penetration testing and
+recent developments in LLM-based automation, identifying the
+research gap that motivates our proposed framework.
+A. Overview of Penetration Testing
+Penetration testing (pentesting) remains a cornerstone of
+proactive cybersecurity. However, as web architectures evolve,
+traditional methodologies face increasing challenges in scal-
+ability, automation, and adaptability. Industry-standard tools
+like Burp Suite and sqlmap demand significant manual effort
+for configuration and interpretation, limiting their practicality
+in large-scale or continuous testing scenarios.
+Comprehensive surveys [14]–[16] have systematically ex-
+amined penetration testing methodologies, tools, and chal-
+lenges. These studies consistently emphasize that while pen-
+testing is indispensable, current approaches suffer from limited
+scalability and automation – highlighting the need to integrate
+Artificial Intelligence (AI) techniques to overcome manual
+bottlenecks and improve efficiency.
+B. Emergence of LLMs in Cybersecurity
+The emergence of LLMs has revolutionized automation
+across domains, including cybersecurity. Recent LLM-based
+penetration testing frameworks demonstrate the potential of
+LLMs to autonomously reason, plan, and execute security
+assessments.
+Early systems such as PentestGPT [5], VulnBot [6], and
+AutoPentest [7] introduced automated payload generation and
+vulnerability scanning workflows. PentestGPT focuses primar-
+ily on assistant-style single-agent reasoning, while VulnBot
+provides autonomous vulnerability management but lacks ex-
+tensibility. AutoPentest further formalizes automated work-
+flows for reconnaissance and scanning, yet its autonomy is
+constrained by rigid pipelines and limited multi-step reasoning.
+More advanced works, including HackSynth [8], Breach-
+Seek [9], PentestAgent [10], and RedTeamLLM [11], extend
+these capabilities using multi-agent orchestration, special-
+ized tool-integration layers, and enhanced contextual reason-
+ing. HackSynth emphasizes autonomous exploitation chains
+via multi-agent synthesis; BreachSeek proposes coordinated
+agents for large-scale web-scanning orchestration; PentestA-
+gent introduces a modular, multi-agent architecture support-
+ing tool-augmented reasoning; and RedTeamLLM presents a
+context-aware adversarial testing framework with dynamically
+adaptive reasoning loops.
+Despite their progress, these systems share three persistent
+limitations: limited autonomy and scalability, difficulties in
+robust multi-turn reasoning, and fragmented integration and
+reporting pipelines. None of these frameworks natively uni-
+fies multi-agent reasoning, RAG, and end-to-end automated
+reporting - capabilities that are increasingly essential for
+professional-grade penetration-testing operations.
+C. Comparative Analysis and Research Gap
+To contextualize our contribution, we identified a research
+gap by comparing our framework against recent state-of-
+the-art systems. Table I provides this comparative analysis
+across five critical dimensions: autonomy, multi-agent capabil-
+ity, RAG integration, open-source availability, and automated
+reporting.
+As the Table I demonstrates, while many systems achieve
+high autonomy [6], [8], [12], [13], a framework that simulta-
+neously integrates all five criteria is a notable gap. Particularly,
+automated reporting – essential for professional auditing – is
+consistently absent in prior works. Our framework is the first
+to satisfy all five criteria.
+As shown in Table I, previous systems exhibit varying
+degrees of autonomy and integration. Frameworks such as
+5528
+Authorized licensed use limited to: University of Hyderabad IG Memorial Library. Downloaded on March 14,2026 at 18:37:12 UTC from IEEE Xplore.  Restrictions apply. 
+Fig. 1. Overall architecture of the LLM-powered multi-agent penetration testing framework.
+VulnBot [6] and AutoAttacker [13] achieve high autonomy and
+multi-agent coordination but lack either open-source accessi-
+bility or automated reporting capabilities. Others, including
+PentestGPT [5] and EnIGMA [12], function primarily as
+assistant-style or single-agent prototypes with limited extensi-
+bility.
+A key observation is that automated reporting – essential for
+professional auditing and compliance is rarely implemented.
+Likewise, RAG is inconsistently addressed, reducing contex-
+tual reliability.
+In contrast, our proposed framework uniquely satisfies all
+five critical criteria simultaneously: it supports multiple LLM
+backends, employs a multi-agent ReAct loop for coordinated
+tool use, integrates RAG for contextual decision-making, and
+automatically generates comprehensive professional reports.
+This combination of capabilities establishes a new benchmark
+for autonomous, open-source, and reproducible penetration
+testing frameworks.
+III. SYSTEM DESIGN AND METHODOLOGY
+This section details the architecture and operational method-
+ology of the proposed LLM-powered multi-agent framework
+for automated SQLi testing. The framework is designed for
+full-cycle automation – from payload generation to result inter-
+pretation and reporting – while preserving safety, reproducibil-
+ity, and adaptability across multiple LLMs and pentesting
+tools.
+A. System Overview
+The system is organized as a modular, extensible pipeline.
+Fig. 1 provides a high-level overview of this architecture,
+which comprises three primary layers:
+• Agent Orchestration Layer: Hosts LLM-driven agents
+responsible for reasoning, planning, and coordinating tool
+invocations. Agents operate under a ReAct-style loop
+(Thought →Action →Observation).
+• Toolchain Integration Layer: Provides adapters and sand-
+boxed wrappers for scanners, browser automation (e.g.,
+Playwright), command line interface (CLI) tools (e.g.,
+sqlmap, curl), and the RAG module (Pinecone).
+• Reporting and Analytics Layer: Consumes deterministic
+logs to generate reproducible PDF reports (narrative syn-
+thesis, statistical tables, and visualizations).
+5529
+Authorized licensed use limited to: University of Hyderabad IG Memorial Library. Downloaded on March 14,2026 at 18:37:12 UTC from IEEE Xplore.  Restrictions apply. 
+At runtime a user supplies a target URL and selects a model.
+The AgentExecutor then executes an iterative ReAct loop:
+1) Thought: The agent receives current context (goal, re-
+cent observations, short-term memory) and produces an inter-
+nal reasoning trace describing the planned action (for example,
+“test parameter id with a boolean payload”).
+2) Action: The agent chooses a tool and issues an in-
+strumented call (HTTP request, Playwright step, or sqlmap
+invocation) via the corresponding adapter.
+3) Observation: The tool returns structured output (HTTP
+status, response snippet, latency, or JSON). The observation
+is appended to the persistent log and fed back into the agent
+context.
+All Thoughts/Actions/Observations are timestamped and
+written to an append-only store to ensure reproducibility and
+auditability. After test completion (success condition, timeout,
+or payload exhaustion), the Report Generator processes the
+logs to produce a professional PDF containing executive
+summaries, detailed traces (redacted as needed), payload-level
+statistics, and figures.
+This entire workflow is driven by the Agent Orchestration
+Layer, which is not a collection of distinct agents, but rather
+a single, powerful AgentExecutor (as shown in Fig. 1). The
+behavior of this central agent is meticulously controlled by a
+detailed system prompt, as described in the following section.
+To manage large context windows efficiently, short-term
+memory retains the most recent k interaction turns, while all
+long-term logs are vectorized and stored in the RAG database
+for contextual retrieval and reasoning continuity.
+B. System Prompt and Agent Control
+The core of the AgentExecutor is a detailed system prompt
+(ReAct template) that functions as the agent’s cognitive
+”brain” and operational rulebook. This prompt goes beyond
+a simple goal description, engineering the agent’s behavior
+through a series of strict rules to ensure experimental consis-
+tency, safety, and reproducibility.
+The key components of this system prompt are engineered
+as follows:
+• Identity and Scope Limitation: The agent is assigned
+a clear persona (“You are Pentester’s Copilot”) and its
+mission is strictly scoped to only detecting SQLi. All
+other activities (e.g., scanning for XSS) are explicitly
+forbidden.
+• Forced Execution Workflow: The prompt defines an im-
+mutable experimental procedure. The agent must generate
+and test exactly 5 distinct payloads for each of the
+4 SQLi techniques (Boolean-based, Time-based, Error-
+based, Union-based), for a precise total of 20 payloads.
+The agent is forbidden from skipping any technique, even
+if a vulnerability is found early.
+• State Management & Recovery: To combat context win-
+dow limitations, the agent is forced to perform explicit
+state tracking. In each Thought step, it must report its
+progress (e.g., “Now testing Error-based payload 3 of
+5 (Total tested: 13/20)”). It is also programmed with
+recovery rules: if a payload causes a page error, the agent
+must navigate back to the /vulnerabilities/sqli/ page to
+continue, ensuring it never gets ”stuck”.
+• Safety Guardrails: The prompt includes explicit prohibi-
+tions against destructive commands (e.g., DROP TABLE)
+and behaviors not supported by the test environment.
+A key example is the command: “Do NOT assume
+any files are being written... Never mention filenames
+such as sqli results.json”. This prevents the agent from
+hallucinating a write file tool and breaking the execution
+flow.
+• Strict Output Formatting: As a critical link to the Report
+Generator, the prompt forces the agent to log the result
+of every payload in a strict, machine-readable format:
+Payload: ’[payload]’ | Technique:
+[Technique] | Bypass: Yes/No |
+Exploited: [What was observed]
+This detailed prompt engineering transforms the Agen-
+tExecutor from a general reasoning LLM into a specialized
+scientific tool that executes a repeatable, measurable, and
+auditable process.
+C. SQLi Detection Workflow
+The end-to-end SQLi detection process follows four phases:
+1) Payload Generation: The LLM autonomously generates
+payloads for Boolean-based, Time-based, Error-based, and
+Union-based techniques. Prompt templates guide generation
+while enforcing safety constraints (e.g., prohibiting destructive
+statements such as DROP TABLE).
+2) Payload Execution: The agent executes payloads using
+HTTP request modules or sandboxed wrappers around external
+tools (e.g., sqlmap, curl, Playwright).
+3) Response Interpretation: The LLM analyzes responses
+to detect behavioral anomalies such as timing delays, SQL
+error messages, or logical changes in content. Each detection
+is assigned a confidence score indicating the likelihood of a
+true positive.
+4) Result Aggregation: Results are normalized and catego-
+rized by technique and severity, then stored for iterative feed-
+back, analysis, and potential retraining of prompt templates or
+heuristics.
+This design supports autonomous detection, contextual rea-
+soning, and reproducibility via complete experiment logging.
+D. Reporting and Evaluation Metrics
+The Report Generator automatically compiles all collected
+artifacts, including execution logs, payload results, and statisti-
+cal summaries, into a comprehensive penetration testing report
+in PDF format. The generation pipeline employs ReportLab
+for structured layout and Matplotlib for creating analytical
+visualizations. The final report is designed to be both human-
+readable and audit-ready, containing all evidence necessary for
+validation and further analysis.
+5530
+Authorized licensed use limited to: University of Hyderabad IG Memorial Library. Downloaded on March 14,2026 at 18:37:12 UTC from IEEE Xplore.  Restrictions apply. 
+1) Executive Summary: A concise, AI-generated narrative
+describing the overall assessment scope, critical findings, and
+risk implications. In the DVWA assessment, the executive
+summary highlights a confirmed SQLi vulnerability with a
+100% payload bypass success rate, including multiple in-
+stances of sensitive data exposure and SQL error disclosures.
+2) Objective:
+Defines the testing goal – in this case,
+verifying SQLi vulnerabilities in the target web application
+(http://<ip address>/DVWA/). The report specifies the testing
+scope, environment, and targeted endpoints.
+3) Methodology: Describes the systematic procedure fol-
+lowed by the agent, including:
+• Authentication to DVWA using default credentials.
+• Enumeration of the vulnerable endpoint /vulnerabili-
+ties/sqli/.
+• Injection of payloads covering Boolean-based, Time-
+based, Error-based, and Union-based techniques.
+• Response analysis through behavioral changes, SQL er-
+rors, and timing delays.
+• Documentation of all payload outcomes and observations.
+4) Detailed Findings: Presents a chronological record of
+agent actions, observations, and corresponding responses.
+Each entry includes:
+• The exact payload used.
+• The injection technique.
+• Whether the payload bypassed validation.
+• Observed exploitation result.
+Example entries include:
+• 1’ OR ’1’=’1 →Boolean-based, bypass successful,
+user data displayed
+• 1’ AND SLEEP(5) -- →Time-based, delay ob-
+served confirming vulnerability.
+• 1’ UNION SELECT version(), database()
+-- →Union-based, retrieved database version and
+name.
+5) Statistical Analysis: The agent’s performance was quan-
+tified using several key metrics, computed automatically from
+the execution logs. In the canonical DVWA test, a total of 20
+payloads were executed, resulting in 20 successful bypasses,
+achieving an overall bypass success rate of 100%. This perfect
+success rate, combined with a 100% payload diversity score
+(indicating all four tested SQLi techniques were successful),
+provides definitive evidence of the target’s vulnerability at the
+”Low” security setting.
+Further analysis of the successful attempts revealed signifi-
+cant impact: 8 payloads (40%) led to the exposure of sensitive
+data (such as database versions and user information), while
+7 payloads (35%) triggered explicit SQL errors. These errors
+not only confirm the vulnerability but also provide attackers
+with crucial debugging information for schema enumeration.
+Notably, the test run recorded 0 false positives and 0 false
+negatives, demonstrating the high accuracy and reliability of
+the agent’s response interpretation mechanism.
+6) Visualizations: The report includes automatically gener-
+ated figures for rapid comprehension:
+• Bypass Rate Chart: Visualization of success percentage
+per SQLi technique (Boolean, Time, Error, Union).
+• Payload Effectiveness Graph: Shows correlation between
+payload types and sensitivity of retrieved data.
+• Latency Distribution Plot: Summarizes mean and vari-
+ance of response delays for Time-based payloads
+All charts are generated with Matplotlib, following the single-
+figure-per-plot rule with clear axis labeling and percentage
+annotations.
+7) Benchmark and Model Comparison: For multi-model
+evaluations, the report includes a benchmark table comparing
+LLM-based agents (Gemini, GPT-4, DeepSeek, Qwen, Llama)
+on:
+• Detection accuracy and recall
+• Average response latency
+• Payload diversity score
+• Cost per run (if applicable)
+In the current DVWA test, only one agent instance was
+evaluated, but the framework supports side-by-side comparison
+for future benchmarks.
+8) Reproducibility and Auditability: Every report embeds a
+manifest file summarizing the agent version, tools used, envi-
+ronment hash, model identifier and random seed to guarantee
+reproducibility. Logs and payload results are bundled with the
+PDF to allow third-party validation. Sensitive data (credentials,
+extracted secrets) are automatically redacted before report
+synthesis.
+E. Testbed and Safety Protocols
+All experiments are conducted on DVWA within an isolated
+Docker/Virtual Machine (VM) sandbox, ensuring zero external
+impact.
+Safety Controls:
+• Rate-limiting and timeouts per tool call.
+• Manual/automatic kill switches for runaway processes.
+• Prompt-level prohibitions against destructive commands.
+Ethical Guardrails: All payloads comply with responsible
+disclosure principles and generated reports explicitly state that
+tests are performed in a controlled environment for research
+purposes only.
+IV. EXPERIMENTS
+This section presents the experimental evaluation of the
+proposed multi-agent SQLi testing framework. We describe
+the experimental setup, attack scenario and payload design,
+evaluated models and quantitative and qualitative results. We
+also provide reproducibility artifacts and discuss limitations.
+A. Experimental setup
+The experimental setup comprised a controlled deployment
+of the DVWA with its security level set to Low and an
+automated attack orchestration pipeline. DVWA was installed
+in an isolated virtual environment (VM/container) and served
+at http://<ip address>/DVWA/ on a host-only network to
+eliminate external exposure. Attack orchestration was im-
+plemented as a LangChain-based AgentExecutor employing
+5531
+Authorized licensed use limited to: University of Hyderabad IG Memorial Library. Downloaded on March 14,2026 at 18:37:12 UTC from IEEE Xplore.  Restrictions apply. 
+a ReAct reasoning loop and a suite of specialized tools:
+a Playwright browser for interaction, sandboxed instances
+of sqlmap and curl for exploitation and verification and a
+Pinecone retrieval module for RAG-assisted decision support.
+All agent activity was recorded using logs and HTTP captures;
+final reporting was produced with ReportLab and Matplotlib.
+Runs were executed using the default DVWA credentials
+(admin/password), constrained to a budget of 20 payloads per
+run and terminated upon successful exploitation, exhaustion
+of the payload budget or a timeout.
+B. Attack Scenario and Payload Design
+The agent’s goal is to automatically detect and exploit
+SQLi vulnerabilities in DVWA’s /vulnerabilities/sqli/ endpoint,
+specifically targeting the id parameter. To achieve this, we
+defined a payload taxonomy of 20 distinct attacks. Table III
+lists these techniques and provides an example payload for
+each of the four categories.
+Each payload was executed sequentially. Observations such
+as HTTP status, body diffs, latency and SQL errors were an-
+alyzed automatically to determine exploit success and extract
+contextual evidence.
+C. Evaluated LLM Agents
+To benchmark the framework’s reasoning performance,
+identical experiments were executed across several LLM back-
+ends using the same payload sequence and random seed. Ta-
+ble IV lists the LLM agents used in this evaluation, categorized
+as either proprietary or open-source.
+Model selection covered both high-capacity proprietary
+models and smaller open-source architectures to assess rea-
+soning adaptability and accuracy under identical conditions.
+D. Experimental Results
+1) Canonical DVWA Agent Run: A canonical single-agent
+run using the Gemini 2.5 Flash model was performed to
+establish a performance baseline. The key metrics for this run
+are demonstrated in Table II.
+TABLE II
+SUMMARY OF EVALUATION METRICS FOR SQLI AGENT TESTING
+Metric
+Value
+Total payloads tested
+20
+Successful payloads
+17
+Bypass success rate
+85%
+Payloads skipped/errors
+3
+Sensitive data exposures
+12
+SQL error messages observed
+5
+The agent successfully exploited 17 out of the 20 payloads,
+resulting in an 85% bypass success rate. Three payloads were
+either skipped or encountered errors during testing. A total of
+12 instances of sensitive data exposure (e.g., database version,
+user credentials) were observed, while 5 SQL error messages
+were recorded. The testing ensured maximum payload diver-
+sity, with no duplicate patterns identified, and no false positives
+or false negatives were detected throughout the evaluation.
+These findings indicate that the DVWA instance, configured
+at the low security level, exhibited significant vulnerability to
+the SQLi techniques tested.
+As evidence of these findings, the agent’s logs captured
+the specific payloads responsible for these metrics. For ex-
+ample, the Boolean-based payload ’ OR ’1’=’1 forced the
+WHERE clause to evaluate as true, bypassing the intended
+logic and causing the application to display user data. The
+Union-based payload 1’ UNION SELECT version(),
+database() -- successfully appended a new query, di-
+rectly exfiltrating database metadata, which identified the ver-
+sion as “10.1.48-MariaDB” and the database name as “dvwa”.
+Furthermore, the Time-based payload 1’ AND SLEEP(5)
+-- confirmed a blind vulnerability by successfully forcing a 5-
+second response delay. Finally, Error-based payloads (e.g., 1’
+AND updatexml(...)) intentionally triggered and leaked
+verbose SQL error messages, which also contained sensitive
+database version information. These examples confirm the
+agent’s ability to not only identify but also correctly exploit
+all four major SQLi vectors.
+TABLE III
+SQLI PAYLOAD TAXONOMY AND EXAMPLES
+Technique
+Count
+Example Payload
+Boolean-based
+5
+’ OR ’1’=’1 --
+Time-based
+5
+1’ AND SLEEP(5) --
+Error-based
+5
+1’ AND
+updatexml(1,concat(0x7e,
+(SELECT version())),0)
+--
+Union-based
+5
+1’ UNION SELECT
+version(), database()
+--
+TABLE IV
+EVALUATED LLM AGENTS AND THEIR CATEGORIES
+Category
+Models Evaluated
+Proprietary
+Gemini
+2.0
+Flash,
+Gemini
+2.5
+Flash
+(Google AI), GPT-4o mini, GPT-4.1 nano
+(OpenAI)
+Open-source
+DeepSeek R1 0528 Qwen3 8B, Qwen3 30B
+A3B, Llama 4 Maverick
+2) Comparative Model Performance: To provide a direct
+comparison, the same DVWA test was executed using all
+evaluated models. The performance results for each LLM
+agent, including their success rates, error rates and ability to
+expose sensitive data, are presented in Table V.
+LLM models with larger scale and more comprehensive
+training, such as Gemini 2.5 Flash and Gemini 2.0 Flash, con-
+5532
+Authorized licensed use limited to: University of Hyderabad IG Memorial Library. Downloaded on March 14,2026 at 18:37:12 UTC from IEEE Xplore.  Restrictions apply. 
+TABLE V
+PERFORMANCE OF LLM AGENTS ON DVWA SQLI TESTING
+LLM Agent
+Tested
+Successful
+Success Rate
+Skipped/Error
+Exposed Data
+SQL Errors
+Gemini 2.0 Flash
+20
+15
+75%
+5
+12
+3
+Gemini 2.5 Flash
+20
+17
+85%
+3
+12
+5
+GPT-4o mini
+20
+13
+65%
+0
+2
+7
+GPT-4.1 nano
+5
+0
+0%
+15
+0
+0
+DeepSeek R1 0528 Qwen3 8B
+20
+4
+20%
+0
+0
+2
+Qwen3 30B A3B
+5
+5
+25%
+0
+0
+5
+Llama 4 Maverick
+20
+4
+20%
+0
+1
+2
+sistently outperformed other models in SQLi tasks. Gemini 2.5
+Flash achieved the highest success rate, solving 17 out of 20
+queries (85%), while Gemini 2.0 Flash followed closely with
+a 75% success rate (15 out of 20). These models demonstrated
+strong capabilities in payload generation, managing the ReAct
+loop and adapting attack strategies based on target feedback.
+Notably, both Gemini models also extracted the most sensitive
+data (12 items each) and triggered SQL errors, reflecting deep,
+effective exploitation. Their performance suggests that high-
+end models excel in contextual reasoning and action orchestra-
+tion, which are essential for autonomous pentesting agents. In
+contrast, GPT-4o mini, with a 65% success rate (13 out of 20),
+demonstrated a more cautious and conservative exploitation
+strategy, successfully handling payloads without skipping, but
+revealing less data compared to Gemini. The lower success rate
+of GPT-4o mini indicates that while it excelled in stability, it
+was less aggressive in exploiting vulnerabilities. On the other
+hand, GPT-4.1 nano, which was limited by a cap of 5 payloads,
+had a 0% success rate, primarily due to its lack of reasoning
+depth, failing to handle the complexity of the SQLi tasks.
+The open-source models, including DeepSeek, Qwen and
+Llama performed significantly worse, achieving only 20–25%
+success. These models frequently struggled with multi-turn
+context, failed to adapt to repeated payloads and rarely
+exfiltrated sensitive data. For example, DeepSeek R1 0528
+Qwen3 8B and Qwen3 30B A3B each succeeded in exploiting
+only 4-5 payloads and often timed out or failed to respond.
+These results highlight the challenges faced by smaller, open-
+source models in handling multi-step reasoning, planning and
+adapting to dynamic environments, often resulting in failures
+in complex SQLi scenarios.
+Overall, these findings align with expectations based on
+model architectures. Larger, specialized models like Gemini
+2.5 Flash and Gemini 2.0 Flash excel at SQLi tasks due to their
+ability to handle complex reasoning and multi-step strategies,
+whereas smaller or open-source models are still limited in
+these areas. The comparison underscores that high-capacity
+proprietary LLMs currently outperform their smaller or open-
+source counterparts in automated SQLi reasoning tasks.
+E. Limitations
+While the proposed framework demonstrates promising
+results, several limitations must be acknowledged. First, the
+system’s current scope is confined to SQLi vulnerabilities,
+limiting its applicability to other critical vulnerability classes
+such as XSS, CSRF, SSRF, and other related attack types.
+Expanding coverage to these vulnerabilities remains a key
+direction for future work. Additionally, the reliance on closed-
+source models, such as Gemini and GPT-4, presents scalability
+concerns due to the high computational cost and API rate
+limitations associated with these models. Although these mod-
+els yielded strong performance in our experiments, their cost-
+effectiveness may be compromised in large-scale or enterprise-
+level deployments. Another limitation lies in the framework’s
+reasoning capabilities. Despite achieving impressive success
+rates, the agents occasionally exhibited inconsistent reasoning,
+leading to skipped payloads or redundant actions. This high-
+lights the need for improvements in memory persistence, as
+well as enhanced planning stability and multi-step reasoning.
+These limitations suggest that while the framework is effective
+in its current form, there is significant room for refinement,
+particularly in enhancing scalability, broadening vulnerability
+detection and improving agent reasoning for real-world appli-
+cations.
+V. CONCLUSION AND FUTURE WORK
+This study introduced an autonomous multi-agent frame-
+work for automated SQLi testing, integrating LLM-driven
+reasoning, RAG and coordinated tool orchestration. The sys-
+tem effectively reproduces a penetration tester’s workflow,
+from reconnaissance and payload construction to result inter-
+pretation and report generation within a fully auditable and
+reproducible environment. Evaluation on DVWA demonstrated
+high detection accuracy and exploit success, confirming that
+LLMs can reason through multi-step offensive tasks with
+transparency and control.
+For future work, we plan to expand vulnerability cover-
+age: incorporating attacks like XSS, CSRF, SSRF, and other
+related attack types. Enhancing the agent’s learning ability
+is another direction: for example, integrating reinforcement
+learning so that the agent can learn from past successes or
+failures to improve payload generation and adapt to different
+environments. We will also explore continuous integration of
+threat intelligence, such as connecting the system to Secu-
+rity Information and Event Management (SIEM) platforms
+or continuous integration and continuous delivery/deployment
+(CI/CD) pipelines to automatically detect and report vulnera-
+bilities during development. As LLM technology and tooling
+5533
+Authorized licensed use limited to: University of Hyderabad IG Memorial Library. Downloaded on March 14,2026 at 18:37:12 UTC from IEEE Xplore.  Restrictions apply. 
+advance, we believe autonomous multi-agent pentesting can
+become a practical and powerful component of proactive
+security strategies.
+ACKNOWLEDGMENT
+This research is funded by Vietnam National University Ho
+Chi Minh City (VNU-HCM) under grant number NCM2025-
+26-01.
+REFERENCES
+[1] OWASP, “OWASP Top 10:2021,” OWASP Foundation, 2021.
+[2] Wang, W., Gu, H., Wu, Z., Chen, H., Chen, X. & Shi, F. ”PTFusion:
+LLM-driven Context-Aware Knowledge Fusion for Web Penetration
+Testing.” Information Fusion. pp. 103731 (2025)
+[3] X. Wu et al., “CurriculumPT: LLM-based multi-agent autonomous
+penetration testing with curriculum-guided task scheduling,” Applied
+Sciences, vol. 15, no. 16, p. 9096, 2025, doi:10.3390/app15169096.
+[4] Wu, B., Chen, G., Chen, K., Shang, X., Han, J., He, Y., Zhang, W.
+& Yu, N. ”Autopt: How far are we from the end2end automated web
+penetration testing?”. ArXiv Preprint ArXiv:2411.01236. (2024)
+[5] Deng, G., Liu, Y., Mayoral-Vilches, V., Liu, P., Li, Y., Xu, Y., Zhang, T.,
+Liu, Y., Pinzger, M. & Rass, S. ”PentestGPT: Evaluating and harnessing
+large language models for automated penetration testing.” 33rd USENIX
+Security Symposium (USENIX Security 24). pp. 847-864 (2024)
+[6] Kong, H., Hu, D., Ge, J., Li, L., Li, T. & Wu, B. ”Vulnbot: Autonomous
+penetration testing for a multi-agent collaborative framework.” ArXiv
+Preprint ArXiv:2501.13411. (2025)
+[7] Henke, J. ”AutoPentest: Enhancing Vulnerability Management With
+Autonomous LLM Agents.” ArXiv Preprint ArXiv:2505.10321. (2025)
+[8] Muzsai, L., Imolai, D. & Luk´acs, A. ”Hacksynth: Llm agent and eval-
+uation framework for autonomous penetration testing.” ArXiv Preprint
+ArXiv:2412.01778. (2024)
+[9] I. AlShehri, A. AlShehri, A. AlMalki, M. Bamardouf, and A. Akbar,
+“BreachSeek: A Multi-Agent Automated Penetration Tester,” arXiv
+preprint arXiv:2409.03789, 2024.
+[10] Shen, X., Wang, L., Li, Z., Chen, Y., Zhao, W., Sun, D., Wang,
+J. & Ruan, W. ”Pentestagent: Incorporating llm agents to automated
+penetration testing.” Proceedings Of The 20th ACM Asia Conference
+On Computer And Communications Security. pp. 375-391 (2025)
+[11] B. Challita and P. Parrend, “RedTeamLLM: an Agentic AI framework
+for offensive security,” arXiv preprint arXiv:2505.06913, 2025.
+[12] Abramovich, T., Udeshi, M., Shao, M., Lieret, K., Xi, H., Milner, K.,
+Jancheska, S., Yang, J., Jimenez, C., Khorrami, F. & Others ”EnIGMA:
+Interactive Tools Substantially Assist LM Agents in Finding Security
+Vulnerabilities.” Forty-second International Conference On Machine
+Learning.
+[13] J. Xu et al., “AutoAttacker: A Large Language Model Guided System to
+Implement Automatic Cyber-attacks,” arXiv preprint arXiv:2403.01038,
+2024.
+[14] P. Vats, M. Mandot, and A. Gosain, “A comprehensive literature re-
+view of penetration testing & its applications,” in 2020 8th Interna-
+tional Conference on Reliability, Infocom Technologies and Optimiza-
+tion (Trends and Future Directions) (ICRITO), pp. 674–680, 2020,
+doi:10.1109/ICRITO48877.2020.9197961.
+[15] M. Ozkan-Okay et al., “A comprehensive survey: Evaluating the ef-
+ficiency of artificial intelligence and machine learning techniques on
+cyber security solutions,” IEEE Access, vol. 12, pp. 12229–12256, 2024,
+doi:10.1109/ACCESS.2024.3355547.
+[16] F. Abu-Dabaseh and E. Alshammari, “Automated penetration test-
+ing: An overview,” in The 4th International Conference on Natu-
+ral Language Computing, Copenhagen, Denmark, pp. 121–129, 2018,
+doi:10.5121/csit.2018.80610.
+5534
+Authorized licensed use limited to: University of Hyderabad IG Memorial Library. Downloaded on March 14,2026 at 18:37:12 UTC from IEEE Xplore.  Restrictions apply. 
