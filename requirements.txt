@@ -6,6 +6,7 @@ langchain-community>=0.3.0
 # LLM Providers (Free APIs)
 langchain-google-genai>=2.0.0
 langchain-groq>=0.2.0
+langchain-openai>=0.2.0
 
 # RAG / Vector Store
 chromadb>=0.5.0

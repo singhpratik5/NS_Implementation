@@ -34,8 +34,10 @@ class TestConfig:
 
         assert "gemini" in keys
         assert "groq" in keys
+        assert "openrouter" in keys
         assert isinstance(keys["gemini"], bool)
         assert isinstance(keys["groq"], bool)
+        assert isinstance(keys["openrouter"], bool)
 
 
 class TestPayloads:
@@ -76,6 +78,17 @@ class TestPayloads:
             payloads = get_payloads_by_technique(technique)
             assert len(payloads) == 5
             assert all(p["technique"] == technique for p in payloads)
+
+    def test_xss_payload_profile(self):
+        """Test XSS payload profile loading."""
+        from sqli_agent.payloads import load_payloads, get_all_payloads
+
+        data = load_payloads(vuln_type="xss")
+        payloads = get_all_payloads(vuln_type="xss")
+
+        assert data["metadata"]["total_payloads"] == 20
+        assert len(payloads) == 20
+        assert {p["technique"] for p in payloads} == {"reflected", "attribute", "event", "script_context"}
 
 
 class TestResponseAnalyzer:
@@ -145,6 +158,19 @@ class TestResponseAnalyzer:
 
         assert result.vulnerable is True
         assert len(result.extracted_data) > 0
+
+    def test_xss_reflection_analysis(self):
+        """Test reflected XSS analysis heuristics."""
+        from sqli_agent.tools.response_analyzer import ResponseAnalyzer
+
+        analyzer = ResponseAnalyzer()
+        payload = "<script>alert(1)</script>"
+        content = f"<html><body>Hello {payload}</body></html>"
+
+        result = analyzer.analyze(content, 0.2, "reflected", payload)
+
+        assert result.vulnerable is True
+        assert result.confidence >= 0.7
 
 
 class TestHTTPTool:

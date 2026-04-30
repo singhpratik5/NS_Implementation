@@ -94,9 +94,16 @@ def render_sidebar():
     # LLM Provider
     provider = st.sidebar.selectbox(
         "LLM Provider",
-        options=["auto", "gemini", "groq"],
+        options=["auto", "gemini", "groq", "openrouter"],
         index=0,
-        help="Select the LLM provider (auto = Gemini with Groq fallback)"
+        help="Select the LLM provider (auto prefers OpenRouter, then Gemini, then Groq)"
+    )
+
+    vuln_type = st.sidebar.selectbox(
+        "Vulnerability Type",
+        options=["sqli", "xss"],
+        index=0,
+        help="Select which vulnerability profile to test"
     )
 
     # Advanced options
@@ -135,12 +142,18 @@ def render_sidebar():
         else:
             st.sidebar.warning("✗ Groq API not configured")
 
+        if api_keys["openrouter"]:
+            st.sidebar.success("✓ OpenRouter API configured")
+        else:
+            st.sidebar.warning("✗ OpenRouter API not configured")
+
     except Exception as e:
         st.sidebar.error(f"Config error: {e}")
 
     return {
         "target_url": target_url,
         "provider": provider if provider != "auto" else None,
+        "vuln_type": vuln_type,
         "agent_mode": agent_mode if 'agent_mode' in dir() else False,
         "generate_report": generate_report if 'generate_report' in dir() else True,
         "username": username if 'username' in dir() else "admin",
@@ -148,39 +161,65 @@ def render_sidebar():
     }
 
 
-def render_payload_info():
+def render_payload_info(vuln_type: str):
     """Render payload information section."""
     st.subheader("📋 Payload Information")
+    if vuln_type == "xss":
+        col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            st.markdown("""
+            **Reflected**
+            - 5 payloads
+            - Reflection and tag probes
+            """)
+        with col2:
+            st.markdown("""
+            **Attribute**
+            - 5 payloads
+            - Quote break-out payloads
+            """)
+        with col3:
+            st.markdown("""
+            **Event**
+            - 5 payloads
+            - Inline handler probes
+            """)
+        with col4:
+            st.markdown("""
+            **Script-context**
+            - 5 payloads
+            - JS break-out payloads
+            """)
+    else:
+        col1, col2, col3, col4 = st.columns(4)
 
-    col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            st.markdown("""
+            **Boolean-based**
+            - 5 payloads
+            - Tests WHERE clause logic
+            """)
 
-    with col1:
-        st.markdown("""
-        **Boolean-based**
-        - 5 payloads
-        - Tests WHERE clause logic
-        """)
+        with col2:
+            st.markdown("""
+            **Time-based**
+            - 5 payloads
+            - Uses SLEEP() function
+            """)
 
-    with col2:
-        st.markdown("""
-        **Time-based**
-        - 5 payloads
-        - Uses SLEEP() function
-        """)
+        with col3:
+            st.markdown("""
+            **Error-based**
+            - 5 payloads
+            - Extracts data via errors
+            """)
 
-    with col3:
-        st.markdown("""
-        **Error-based**
-        - 5 payloads
-        - Extracts data via errors
-        """)
-
-    with col4:
-        st.markdown("""
-        **Union-based**
-        - 5 payloads
-        - Direct data extraction
-        """)
+        with col4:
+            st.markdown("""
+            **Union-based**
+            - 5 payloads
+            - Direct data extraction
+            """)
 
 
 def run_scan(config):
@@ -209,6 +248,7 @@ def run_scan(config):
     agent = SQLiAgent(
         target_url=config["target_url"],
         llm_provider=config["provider"],
+        vuln_type=config["vuln_type"],
         on_progress=on_progress
     )
 
@@ -217,7 +257,7 @@ def run_scan(config):
 
     try:
         # Run scan
-        session = agent.run()
+        session = agent.run_with_agent() if config["agent_mode"] else agent.run()
 
         st.session_state.scan_results = session.to_dict()
 
@@ -365,7 +405,7 @@ def main():
         col1, col2, col3 = st.columns([2, 1, 1])
 
         with col1:
-            st.info(f"Target: **{config['target_url']}**")
+            st.info(f"Target: **{config['target_url']}** | Profile: **{config['vuln_type'].upper()}**")
 
         with col2:
             start_button = st.button(
@@ -396,14 +436,14 @@ def main():
         render_results(st.session_state.scan_results)
 
     with tab2:
-        render_payload_info()
+        render_payload_info(config["vuln_type"])
 
         st.markdown("---")
         st.subheader("📝 Full Payload List")
 
         try:
             from sqli_agent.payloads import load_payloads
-            data = load_payloads()
+            data = load_payloads(vuln_type=config["vuln_type"])
 
             for technique, info in data["payloads"].items():
                 with st.expander(f"**{technique.upper()}** - {len(info['payloads'])} payloads"):
@@ -423,7 +463,7 @@ def main():
         st.markdown("""
         ## About This Project
 
-        This is an **LLM-powered multi-agent framework** for automated SQL Injection detection,
+        This is an **LLM-powered multi-agent framework** for automated SQL Injection and XSS detection,
         based on the research paper:
 
         > *"Leveraging LLM Agents for Autonomous Web Penetration Testing Targeting SQL Injection Vulnerability"*
@@ -431,9 +471,9 @@ def main():
         ### Features
 
         - 🤖 **Autonomous Agent**: Uses ReAct (Reasoning + Acting) paradigm
-        - 🔄 **Multi-LLM Support**: Google Gemini & Groq (free tiers)
+        - 🔄 **Multi-LLM Support**: OpenRouter, Google Gemini, and Groq
         - 📊 **Automated Reporting**: Professional PDF reports with charts
-        - 🎯 **OWASP Aligned**: Targets SQL Injection (OWASP Top 10 #3)
+        - 🎯 **OWASP Aligned**: Targets Injection and XSS classes
 
         ### Architecture
 

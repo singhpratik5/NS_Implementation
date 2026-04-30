@@ -41,6 +41,7 @@ def create_charts(session_data: Dict) -> Dict[str, io.BytesIO]:
 def create_technique_chart(data: Dict) -> io.BytesIO:
     """Create bar chart showing success rate by technique."""
     results = data.get('results', [])
+    scan_type = data.get('scan_type', 'sqli')
 
     # Calculate stats per technique
     technique_stats = {}
@@ -87,8 +88,9 @@ def create_technique_chart(data: Dict) -> io.BytesIO:
                     fontsize=12, fontweight='bold')
 
     ax.set_ylabel('Success Rate (%)', fontsize=12)
-    ax.set_xlabel('SQLi Technique', fontsize=12)
-    ax.set_title('SQL Injection Success Rate by Technique', fontsize=14, fontweight='bold')
+    ax.set_xlabel('Technique', fontsize=12)
+    title_prefix = 'SQL Injection' if scan_type == 'sqli' else 'XSS'
+    ax.set_title(f'{title_prefix} Success Rate by Technique', fontsize=14, fontweight='bold')
     ax.set_ylim(0, 110)
     ax.axhline(y=50, color='gray', linestyle='--', alpha=0.5)
 
@@ -156,6 +158,7 @@ def create_results_pie_chart(data: Dict) -> io.BytesIO:
 def create_response_time_chart(data: Dict) -> io.BytesIO:
     """Create chart showing response time distribution."""
     results = data.get('results', [])
+    scan_type = data.get('scan_type', 'sqli')
 
     # Group results by technique
     technique_times = {}
@@ -185,12 +188,13 @@ def create_response_time_chart(data: Dict) -> io.BytesIO:
 
     ax.set_xticklabels([t.capitalize() for t in techniques])
     ax.set_ylabel('Response Time (seconds)', fontsize=12)
-    ax.set_xlabel('SQLi Technique', fontsize=12)
+    ax.set_xlabel('Technique', fontsize=12)
     ax.set_title('Response Time Distribution by Technique', fontsize=14, fontweight='bold')
 
-    # Add horizontal line at 5 seconds (time-based threshold)
-    ax.axhline(y=5, color='red', linestyle='--', alpha=0.7, label='Time-based threshold (5s)')
-    ax.legend(loc='upper right')
+    if scan_type == 'sqli':
+        # Time-based SQLi payloads commonly use ~5s delay thresholds.
+        ax.axhline(y=5, color='red', linestyle='--', alpha=0.7, label='Time-based threshold (5s)')
+        ax.legend(loc='upper right')
 
     plt.tight_layout()
 

@@ -1,6 +1,20 @@
 # Understanding the SQLi Agent
 ## Complete Technical Guide
 
+## Implementation Update (April 2026)
+
+This guide remains SQLi-focused for theory and examples, but the implementation now supports:
+
+- Dual scan profiles: `sqli` and `xss`
+- New payload dataset: `sqli_agent/payloads/xss_payloads.json` (20 payloads)
+- New provider option: `openrouter` for API-based open-source models
+- CLI support:
+  - `python main.py scan -t http://localhost:8080/DVWA/ --vuln-type xss`
+  - `python main.py scan -t http://localhost:8080/DVWA/ -p openrouter`
+  - `python main.py payloads --vuln-type xss --verbose`
+
+The core architecture and ReAct loop are unchanged; only capability coverage and provider options were extended.
+
 ---
 
 ## Table of Contents

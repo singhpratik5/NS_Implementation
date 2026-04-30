@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     # API Keys
     google_api_key: str = Field(default="", alias="GOOGLE_API_KEY")
     groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
+    openrouter_api_key: str = Field(default="", alias="OPENROUTER_API_KEY")
 
     # Target Configuration
     target_url: str = Field(default="http://localhost:8080/DVWA/", alias="TARGET_URL")
@@ -27,11 +28,12 @@ class Settings(BaseSettings):
     dvwa_password: str = Field(default="password", alias="DVWA_PASSWORD")
 
     # LLM Configuration
-    llm_provider: Literal["gemini", "groq", "auto"] = Field(default="auto", alias="LLM_PROVIDER")
+    llm_provider: Literal["gemini", "groq", "openrouter", "auto"] = Field(default="auto", alias="LLM_PROVIDER")
 
     # Model names
     gemini_model: str = "gemini-2.0-flash"
     groq_model: str = "llama-3.3-70b-versatile"
+    openrouter_model: str = "deepseek/deepseek-r1:free"
 
     # Agent Configuration
     max_payloads: int = 20
@@ -69,6 +71,7 @@ class Settings(BaseSettings):
         return {
             "gemini": bool(self.google_api_key and self.google_api_key != "your_google_api_key_here"),
             "groq": bool(self.groq_api_key and self.groq_api_key != "your_groq_api_key_here"),
+            "openrouter": bool(self.openrouter_api_key and self.openrouter_api_key != "your_openrouter_api_key_here"),
         }
 
     def get_available_provider(self) -> str:
@@ -76,18 +79,24 @@ class Settings(BaseSettings):
         keys = self.validate_api_keys()
 
         if self.llm_provider == "auto":
-            if keys["gemini"]:
+            # Prefer open-source model APIs first when available.
+            if keys["openrouter"]:
+                return "openrouter"
+            elif keys["gemini"]:
                 return "gemini"
             elif keys["groq"]:
                 return "groq"
             else:
-                raise ValueError("No API keys configured. Please set GOOGLE_API_KEY or GROQ_API_KEY in .env")
+                raise ValueError("No API keys configured. Please set OPENROUTER_API_KEY, GOOGLE_API_KEY, or GROQ_API_KEY in .env")
 
         if self.llm_provider == "gemini" and not keys["gemini"]:
             raise ValueError("Gemini selected but GOOGLE_API_KEY not configured")
 
         if self.llm_provider == "groq" and not keys["groq"]:
             raise ValueError("Groq selected but GROQ_API_KEY not configured")
+
+        if self.llm_provider == "openrouter" and not keys["openrouter"]:
+            raise ValueError("OpenRouter selected but OPENROUTER_API_KEY not configured")
 
         return self.llm_provider
 

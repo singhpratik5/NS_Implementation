@@ -27,7 +27,7 @@ def print_banner():
     banner = """
     +===============================================================+
     |       AGENTIC AI FOR OWASP VULNERABILITY DETECTION            |
-    |              SQL Injection Detection Agent                    |
+    |           SQLi + XSS Detection Agent Framework                |
     |                                                               |
     |  LLM-Powered Multi-Agent Framework for Automated Pentesting   |
     +===============================================================+
@@ -54,9 +54,15 @@ def check_environment():
     else:
         console.print("  [--] Groq API key not configured", style="yellow")
 
+    if api_keys["openrouter"]:
+        console.print("  [OK] OpenRouter API key configured", style="green")
+    else:
+        console.print("  [--] OpenRouter API key not configured", style="yellow")
+
     if not any(api_keys.values()):
         console.print("\n[bold red]Error: No LLM API keys configured![/bold red]")
         console.print("Please copy .env.example to .env and add your API keys.")
+        console.print("  - OpenRouter (open-source models): https://openrouter.ai/keys")
         console.print("  - Google Gemini: https://aistudio.google.com/")
         console.print("  - Groq: https://console.groq.com/")
         return False
@@ -65,15 +71,16 @@ def check_environment():
 
 
 def run_scan(args):
-    """Run SQL injection scan."""
+    """Run vulnerability scan based on selected profile."""
     from sqli_agent.agents import SQLiAgent
     from sqli_agent.reporting import PDFReportGenerator
 
     target_url = args.target
     provider = args.provider if args.provider != "auto" else None
 
-    console.print(f"\n[bold]Starting SQLi scan...[/bold]")
+    console.print(f"\n[bold]Starting vulnerability scan...[/bold]")
     console.print(f"  Target: {target_url}")
+    console.print(f"  Profile: {args.vuln_type.upper()}")
     console.print(f"  Provider: {args.provider}")
     console.print(f"  Mode: {'Autonomous Agent' if args.agent_mode else 'Sequential'}")
 
@@ -92,6 +99,7 @@ def run_scan(args):
     agent = SQLiAgent(
         target_url=target_url,
         llm_provider=provider,
+        vuln_type=args.vuln_type,
         on_progress=on_progress
     )
 
@@ -127,18 +135,17 @@ def run_scan(args):
             traceback.print_exc()
         sys.exit(1)
 
-# function to list Payloads 
 def list_payloads(args):
     """List available payloads."""
     from sqli_agent.payloads import get_all_payloads, load_payloads
 
-    data = load_payloads()
-    payloads = get_all_payloads()
+    data = load_payloads(vuln_type=args.vuln_type)
+    payloads = get_all_payloads(vuln_type=args.vuln_type)
 
-    console.print("\n[bold]Available SQLi Payloads[/bold]")
+    console.print(f"\n[bold]Available {args.vuln_type.upper()} Payloads[/bold]")
     console.print(f"Total: {len(payloads)} payloads\n")
 
-    for technique in ["boolean", "time", "error", "union"]:
+    for technique in data["payloads"].keys():
         tech_payloads = [p for p in payloads if p["technique"] == technique]
         console.print(f"\n[bold cyan]{technique.upper()}[/bold cyan] ({len(tech_payloads)} payloads)")
         console.print(f"  {data['payloads'][technique]['description']}")
@@ -147,7 +154,6 @@ def list_payloads(args):
             for p in tech_payloads:
                 console.print(f"  [{p['id']}] {p['payload'][:60]}...")
 
-# We did Use AI to generate this function
 def test_connection(args):
     """Test connection to target."""
     import requests
@@ -171,15 +177,44 @@ def test_connection(args):
         console.print(f"  [red][X] Error: {e}[/red]")
 
 
+def sync_xss_dataset(args):
+    """Sync XSS payload dataset from a single standard source."""
+    from sqli_agent.payloads import sync_xss_payloads, write_xss_payloads
+
+    console.print("\n[bold]Synchronizing XSS payload dataset from standard source...[/bold]")
+
+    try:
+        dataset, summary = sync_xss_payloads()
+
+        if args.dry_run:
+            console.print("[cyan]Dry run enabled: dataset file not updated.[/cyan]")
+        else:
+            path = write_xss_payloads(dataset)
+            console.print(f"[green]Updated dataset:[/green] {path}")
+
+        console.print(f"Fetched from {len(summary['fetched_from'])} source(s).")
+        if summary["failed_sources"]:
+            console.print(f"[yellow]Failed sources:[/yellow] {len(summary['failed_sources'])}")
+            for src in summary["failed_sources"]:
+                console.print(f"  - {src}")
+
+        console.print(f"Raw candidates: {summary['raw_candidates']}")
+        console.print(f"Lab-safe candidates: {summary['lab_safe_candidates']}")
+        console.print("[green]Sync completed.[/green]")
+    except Exception as e:
+        console.print(f"[bold red]Sync failed: {e}[/bold red]")
+
+
 def main():
     """Main entry point."""
     parser = argparse.ArgumentParser(
-        description="SQLi Agent - Autonomous SQL Injection Detection",
+        description="Agentic Vulnerability Scanner - SQLi and XSS",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
   python main.py scan -t http://localhost:8080/DVWA/
   python main.py scan -t http://localhost:8080/DVWA/ -p gemini
+    python main.py scan -t http://localhost:8080/DVWA/ -p openrouter --vuln-type xss
   python main.py scan -t http://localhost:8080/DVWA/ --agent-mode
   python main.py payloads --verbose
   python main.py test -t http://localhost:8080/DVWA/
@@ -193,7 +228,7 @@ For more information, visit: https://github.com/your-repo/sqli-agent
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
     # Scan command
-    scan_parser = subparsers.add_parser("scan", help="Run SQLi vulnerability scan")
+    scan_parser = subparsers.add_parser("scan", help="Run vulnerability scan")
     scan_parser.add_argument(
         "-t", "--target",
         default="http://localhost:8080/DVWA/",
@@ -201,9 +236,15 @@ For more information, visit: https://github.com/your-repo/sqli-agent
     )
     scan_parser.add_argument(
         "-p", "--provider",
-        choices=["auto", "gemini", "groq"],
+        choices=["auto", "gemini", "groq", "openrouter"],
         default="auto",
         help="LLM provider (default: auto)"
+    )
+    scan_parser.add_argument(
+        "--vuln-type",
+        choices=["sqli", "xss"],
+        default="sqli",
+        help="Vulnerability profile to test (default: sqli)"
     )
     scan_parser.add_argument(
         "-o", "--output",
@@ -224,6 +265,12 @@ For more information, visit: https://github.com/your-repo/sqli-agent
     # Payloads command
     payloads_parser = subparsers.add_parser("payloads", help="List available payloads")
     payloads_parser.add_argument(
+        "--vuln-type",
+        choices=["sqli", "xss"],
+        default="sqli",
+        help="Payload profile to show (default: sqli)"
+    )
+    payloads_parser.add_argument(
         "-v", "--verbose",
         action="store_true",
         help="Show full payload details"
@@ -239,6 +286,15 @@ For more information, visit: https://github.com/your-repo/sqli-agent
     )
     test_parser.set_defaults(func=test_connection)
 
+    # Sync XSS dataset command
+    sync_parser = subparsers.add_parser("sync-xss", help="Sync XSS payload dataset from standard source")
+    sync_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Fetch and process sources without writing file"
+    )
+    sync_parser.set_defaults(func=sync_xss_dataset)
+
     # Parse arguments
     args = parser.parse_args()
 
@@ -248,7 +304,7 @@ For more information, visit: https://github.com/your-repo/sqli-agent
     # Run command
     if args.command:
         # Commands that don't need API keys
-        if args.command in ["payloads", "test"]:
+        if args.command in ["payloads", "test", "sync-xss"]:
             args.func(args)
         else:
             # Check environment for commands that need API keys

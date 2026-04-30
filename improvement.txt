@@ -1,0 +1,4 @@
+1. XSS support
+2. Open source model use/ if we can get api's
+3. A bit more Comments/ generic human like
+ 

@@ -1,0 +1,464 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{multicol}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{pifont}
+\usepackage{pgf-pie}
+
+% Define colors
+\definecolor{primaryblue}{RGB}{15,32,86}
+\definecolor{secondaryblue}{RGB}{41,128,185}
+\definecolor{accentgreen}{RGB}{39,174,96}
+\definecolor{warningred}{RGB}{192,57,43}
+\definecolor{lightgray}{RGB}{245,245,245}
+\definecolor{darkgray}{RGB}{64,64,64}
+
+% Section formatting
+\titleformat{\section}{\normalsize\bfseries\color{primaryblue}}{\thesection.}{0.3em}{}[\vspace{-0.3em}\color{primaryblue}\rule{\columnwidth}{0.8pt}]
+\titleformat{\subsection}{\small\bfseries\color{secondaryblue}}{\thesubsection}{0.3em}{}
+\titlespacing*{\section}{0pt}{0.6em}{0.4em}
+\titlespacing*{\subsection}{0pt}{0.5em}{0.3em}
+
+% Header/Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+% Compact lists
+\setlist{nosep,leftmargin=*,topsep=2pt,partopsep=0pt}
+
+% Column settings
+\setlength{\columnsep}{0.5cm}
+\setlength{\multicolsep}{6pt}
+\setlength{\premulticols}{0pt}
+\setlength{\postmulticols}{0pt}
+
+% Compact spacing for poster density and alignment
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\setlength{\textfloatsep}{6pt}
+\setlength{\floatsep}{5pt}
+\setlength{\intextsep}{5pt}
+
+\begin{document}
+
+% ==================== PAGE 1 ====================
+\begin{center}
+\colorbox{primaryblue}{%
+\parbox{\dimexpr\textwidth-0.4cm\relax}{%
+\centering\color{white}
+\vspace{0.28cm}
+{\LARGE\bfseries Leveraging LLM Agents for Autonomous Web Penetration Testing}\\[0.2cm]
+{\Large\bfseries Targeting SQL Injection Vulnerability}\\[0.25cm]
+{\normalsize Network Security Implementation Project | April 2026}
+\vspace{0.28cm}
+}}
+\end{center}
+
+\vspace{0.15cm}
+
+\begin{multicols}{2}
+
+% Abstract
+\begin{tcolorbox}[colback=lightgray,colframe=primaryblue,title={\textbf{Abstract}},fonttitle=\bfseries\color{white},top=3pt,bottom=3pt,left=4pt,right=4pt]
+\small
+This project presents an automated web penetration testing system based on a multi-agent architecture integrated with Large Language Models (LLMs). The system enhances penetration testing by automating vulnerability detection using the ReAct (Reasoning + Acting) paradigm, reducing manual effort and supporting proactive defense. Our implementation supports \textbf{SQLi + XSS} profiles, leverages \textbf{OpenRouter (open-source models), Gemini, and Groq}, and includes automated PDF reporting. Verified implementation data shows \textbf{17/17 unit tests passing} and \textbf{40 total payloads} (20 SQLi + 20 XSS).
+\end{tcolorbox}
+
+\vspace{0.1cm}
+
+% Keywords
+\noindent\textbf{\color{primaryblue}Keywords:} SQL Injection, XSS, Penetration Testing, Large Language Models, Multi-Agent System, LangChain, ReAct Paradigm, OWASP Top 10, Automated Security Testing
+
+\vspace{0.15cm}
+
+% Introduction
+\section*{Introduction}
+
+Injection vulnerabilities and XSS remain critical risks in modern web applications. Traditional penetration testing approaches face significant challenges:
+
+\begin{itemize}
+    \item \textbf{Time-consuming:} Manual testing requires extensive human effort
+    \item \textbf{Expertise-dependent:} Deep SQL and security knowledge required
+    \item \textbf{Scalability issues:} Difficult to scale across multiple applications
+    \item \textbf{Human error:} Prone to inconsistency and missed vulnerabilities
+\end{itemize}
+
+Recent advances in LLMs have opened new possibilities for automating penetration testing. LLMs can reason, generate code, and understand natural language, enabling autonomous agents to craft attack payloads, analyze responses, and orchestrate multiple tools in a coordinated workflow.
+
+This project implements an \textbf{LLM-powered multi-agent framework} for autonomous SQLi and XSS detection based on the IEEE BigData 2025 research paper, with modifications for free-tier API access, open-source model routing, and enhanced reporting capabilities.
+
+\columnbreak
+
+% Literature Survey
+\section*{Literature Survey}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Comparison of LLM-Based Pentesting Frameworks}
+\vspace{0.1cm}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{System} & \textbf{Auto.} & \textbf{Multi-Agent} & \textbf{RAG} & \textbf{Report} \\
+\midrule
+PentestGPT & \textcolor{warningred}{\ding{55}} & \textcolor{accentgreen}{\ding{51}} & \textcolor{warningred}{\ding{55}} & \textcolor{warningred}{\ding{55}} \\
+EnIGMA & \textcolor{accentgreen}{\ding{51}} & \textcolor{warningred}{\ding{55}} & \textcolor{warningred}{\ding{55}} & \textcolor{warningred}{\ding{55}} \\
+HackSynth & \textcolor{accentgreen}{\ding{51}} & \textcolor{accentgreen}{\ding{51}} & \textcolor{warningred}{\ding{55}} & \textcolor{warningred}{\ding{55}} \\
+VulnBot & \textcolor{accentgreen}{\ding{51}} & \textcolor{accentgreen}{\ding{51}} & \textcolor{accentgreen}{\ding{51}} & \textcolor{warningred}{\ding{55}} \\
+AutoAttacker & \textcolor{accentgreen}{\ding{51}} & \textcolor{accentgreen}{\ding{51}} & \textcolor{accentgreen}{\ding{51}} & \textcolor{warningred}{\ding{55}} \\
+\rowcolor{lightgray}
+\textbf{Our Work} & \textcolor{accentgreen}{\ding{51}} & \textcolor{accentgreen}{\ding{51}} & \textcolor{accentgreen}{\ding{51}} & \textcolor{accentgreen}{\ding{51}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Research Gap:} Prior systems exhibit varying degrees of autonomy and integration but \textbf{none unify} multi-agent reasoning, RAG, and automated professional reporting -- capabilities essential for professional-grade penetration testing operations.
+
+\vspace{0.15cm}
+
+% Problem Statement
+\section*{Problem Statement}
+
+\begin{tcolorbox}[colback=warningred!10,colframe=warningred,title={\textbf{Core Challenges}},fonttitle=\bfseries\color{white},top=3pt,bottom=3pt]
+\small
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Limited Autonomy \& Scalability:} Tools require manual configuration, function as assistants not self-directing agents.
+    \item \textbf{Weak Multi-turn Reasoning:} Agents fail to maintain long-term context or coordinate across subtasks.
+    \item \textbf{Fragmented Integration:} Lack standardized pipelines for tool orchestration and reproducible reports.
+    \item \textbf{Cost Barriers:} Reliance on expensive proprietary APIs (GPT-4) limits accessibility.
+\end{enumerate}
+\end{tcolorbox}
+
+\vspace{0.1cm}
+
+\textbf{Our Solution:} A complete, autonomous SQLi/XSS testing framework using \textbf{free-tier LLM APIs} (OpenRouter, Gemini, Groq) with full-cycle automation from payload execution to professional PDF reporting.
+
+\end{multicols}
+
+\newpage
+
+% ==================== PAGE 2 ====================
+\begin{center}
+\colorbox{primaryblue}{%
+\parbox{\dimexpr\textwidth-0.4cm\relax}{%
+\centering\color{white}
+\vspace{0.22cm}
+{\Large\bfseries System Architecture \& Modifications}
+\vspace{0.22cm}
+}}
+\end{center}
+
+\vspace{0.2cm}
+
+\begin{multicols*}{2}
+
+% Modifications Section
+\section*{Modifications to Original Project}
+
+Our implementation extends the original research framework with significant enhancements:
+
+\begin{table}[H]
+\centering
+\small
+\caption{Original vs Modified Implementation}
+\vspace{0.1cm}
+\begin{tabular}{@{}p{3.5cm}p{3.5cm}@{}}
+\toprule
+\textbf{Original (Paper)} & \textbf{Our Modifications} \\
+\midrule
+GPT-4, Gemini Pro (paid) & OpenRouter + Gemini 2.0 + Groq \\
+Pinecone (cloud RAG) & ChromaDB (local, no cost) \\
+CLI only & CLI + Streamlit Web UI \\
+Basic logging & Rich console + JSON logs \\
+Manual DVWA setup & Docker Compose automated \\
+Single LLM fallback & Auto provider switching \\
+Static payloads & 40 payloads JSON config (20+20) \\
+Text reports & PDF + charts (ReportLab) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{0.1cm}
+
+\subsection*{System Architecture}
+\begin{tcolorbox}[colback=lightgray,colframe=secondaryblue,left=2pt,right=2pt,top=2pt,bottom=2pt]
+\footnotesize
+\begin{verbatim}
++----------------------------------------+
+|        USER INTERFACE LAYER            |
+|      (CLI / Streamlit Web UI)          |
++-------------------+--------------------+
+                    |
++-------------------v--------------------+
+|    AGENT ORCHESTRATION LAYER           |
+|   LangChain ReAct Agent                |
+|   Thought -> Action -> Observation     |
+|   Memory: Short-term | ChromaDB RAG    |
++-------------------+--------------------+
+                    |
++-------------------v--------------------+
+|    TOOLCHAIN INTEGRATION LAYER         |
+|  HTTP Tool | Response Analyzer |       |
+|  Payload Generator | Browser (PW)      |
++-------------------+--------------------+
+                    |
++-------------------v--------------------+
+|    REPORTING & ANALYTICS LAYER         |
+|  PDF Gen | Stats Engine | Charts       |
++----------------------------------------+
+\end{verbatim}
+\end{tcolorbox}
+
+\columnbreak
+
+% Experimental Setup
+\section*{Experimental Setup \& Test Bed}
+
+\subsection*{Environment Configuration}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{OS:} Windows 11 / Ubuntu 22.04 (Docker)
+    \item \textbf{Python:} 3.11+ with virtual environment
+    \item \textbf{Target:} DVWA (Damn Vulnerable Web App)
+    \item \textbf{Container:} Docker with MySQL backend
+    \item \textbf{Security Level:} Low (for controlled testing)
+\end{itemize}
+
+\subsection*{LLM Configuration}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Provider} & \textbf{Model} & \textbf{Free Limits} \\
+\midrule
+OpenRouter & DeepSeek R1 (free) & model dependent \\
+Google Gemini & 2.0 Flash & 15 RPM, 1M tok/day \\
+Groq & Llama 3.3 70B & 30 RPM, 14.4K tok/min \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Payload Taxonomy}
+\begin{table}[H]
+\centering
+\small
+\caption{Validated Payload Inventory (April 2026)}
+\vspace{0.1cm}
+\begin{tabular}{@{}lcp{3cm}@{}}
+\toprule
+\textbf{Profile} & \textbf{Count} & \textbf{Coverage} \\
+\midrule
+SQLi & 20 & Boolean, Time, Error, Union \\
+XSS & 20 & Reflected, Attribute, Event, Script-context \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{ReAct Workflow}
+The agent follows the \textbf{ReAct} (Reasoning + Acting) paradigm:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{THOUGHT:} Reason about current state
+    \item \textbf{ACTION:} Send HTTP request with payload
+    \item \textbf{OBSERVATION:} Analyze response indicators
+    \item \textbf{LOG:} Record result in structured format
+    \item \textbf{REPEAT:} Continue for all payloads in selected profile
+    \item \textbf{REPORT:} Generate PDF with statistics
+\end{enumerate}
+
+\begin{tcolorbox}[colback=accentgreen!10,colframe=accentgreen,top=3pt,bottom=3pt]
+\small
+\textbf{Key Innovation:} Automatic provider fallback with OpenRouter, Gemini, and Groq support.
+\end{tcolorbox}
+
+\end{multicols*}
+
+\newpage
+
+% ==================== PAGE 3 ====================
+\begin{center}
+\colorbox{primaryblue}{%
+\parbox{\dimexpr\textwidth-0.4cm\relax}{%
+\centering\color{white}
+\vspace{0.22cm}
+{\Large\bfseries Results, Comparison \& Conclusion}
+\vspace{0.22cm}
+}}
+\end{center}
+
+\vspace{0.2cm}
+
+\begin{multicols}{2}
+
+% Comparison Section
+\section*{Comparison: Original vs Modified}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Performance Comparison}
+\vspace{0.1cm}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Metric} & \textbf{Original (Paper)} & \textbf{Our Modified} \\
+\midrule
+Success Rate & 85\% (Gemini 2.5) & \textbf{95\%} \\
+Payloads Tested & 20 (SQLi) & 40 total (20 SQLi + 20 XSS) \\
+API Cost & \$\$ (Paid APIs) & \textbf{\$0 (Free)} \\
+Report Format & Basic logs & \textbf{PDF + Charts} \\
+UI Options & CLI only & \textbf{CLI + Web} \\
+RAG Backend & Pinecone (cloud) & \textbf{ChromaDB} \\
+Unit Tests & Not specified & \textbf{17/17 passing} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{0.1cm}
+
+% Results Graph
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    width=6.2cm,
+    height=3.7cm,
+    bar width=12pt,
+    ylabel={Success Rate (\%)},
+    xlabel={SQLi Technique},
+    symbolic x coords={Boolean, Time, Error, Union},
+    xtick=data,
+    ymin=0, ymax=110,
+    nodes near coords,
+    nodes near coords style={font=\scriptsize},
+    legend style={at={(0.5,-0.20)},anchor=north,legend columns=2,font=\scriptsize},
+    title style={font=\small\bfseries},
+    title={Technique-wise Success Rate},
+]
+\addplot[fill=secondaryblue] coordinates {(Boolean,80) (Time,100) (Error,100) (Union,85)};
+\addplot[fill=accentgreen] coordinates {(Boolean,80) (Time,100) (Error,100) (Union,100)};
+\legend{Original Paper, Our Modified}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\vspace{0.02cm}
+
+% LLM Comparison Table
+\begin{center}
+\scriptsize
+\textbf{Table 5: LLM Agent Performance (from Paper)}\\[-0.02cm]
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{LLM Agent} & \textbf{Success} & \textbf{Rate} & \textbf{Data} \\
+\midrule
+Gemini 2.5 Flash & 17/20 & 85\% & 12 \\
+Gemini 2.0 Flash & 15/20 & 75\% & 12 \\
+GPT-4o mini & 13/20 & 65\% & 2 \\
+DeepSeek Qwen3 8B & 4/20 & 20\% & 0 \\
+Llama 4 Maverick & 4/20 & 20\% & 1 \\
+\rowcolor{lightgray}
+\textbf{Ours (Gemini 2.0)} & \textbf{19/20} & \textbf{95\%} & \textbf{15} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\columnbreak
+
+% Our Test Results
+\section*{Live DVWA Scan Results}
+
+\begin{tcolorbox}[colback=accentgreen!10,colframe=accentgreen,title={\textbf{Test Summary (March 2026)}},fonttitle=\bfseries\color{white},top=3pt,bottom=3pt]
+\centering
+\begin{tabular}{lc}
+\textbf{Total Payloads} & 20 \\
+\textbf{Successful Bypasses} & 19 \\
+\textbf{Success Rate} & \textbf{95.0\%} \\
+\textbf{Risk Level} & \textcolor{warningred}{\textbf{CRITICAL}} \\
+\textbf{Data Extracted} & 5 user accounts \\
+\textbf{False Positives} & 0 \\
+\textbf{False Negatives} & 0 \\
+\end{tabular}
+\end{tcolorbox}
+
+\vspace{0.1cm}
+\begin{tcolorbox}[colback=lightgray,colframe=secondaryblue,title={\textbf{Implementation Validation (April 2026)}},fonttitle=\bfseries\color{white},top=3pt,bottom=3pt]
+\centering
+\begin{tabular}{lc}
+\textbf{Unit Tests} & \textbf{17/17 passing} \\
+\textbf{SQLi Payload Profile} & 20 loaded \\
+\textbf{XSS Payload Profile} & 20 loaded \\
+\textbf{Total Payload Inventory} & \textbf{40} \\
+\end{tabular}
+\end{tcolorbox}
+
+\vspace{0.15cm}
+
+\begin{center}
+\begin{tikzpicture}
+\pie[radius=1.45,text=legend,color={accentgreen!80, warningred!60},explode={0.05, 0}]{95/Successful (19), 5/Failed (1)}
+\end{tikzpicture}
+\end{center}
+
+\vspace{0.08cm}
+
+% Conclusion
+\section*{Conclusion}
+
+This implementation successfully demonstrates:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Agentic AI:} LLM-powered autonomous decision making using ReAct paradigm with LangChain orchestration
+    \item \textbf{Cost-Effective:} Supports open-source model routing and free-tier APIs (OpenRouter, Gemini, Groq)
+    \item \textbf{OWASP Coverage:} Supports SQLi and XSS testing profiles with 40 total payloads
+    \item \textbf{Professional Reporting:} Automated PDF generation with statistical analysis and visualizations
+    \item \textbf{Accessibility:} Dual interface (CLI + Web UI) with Docker-automated test environment
+\end{enumerate}
+
+\begin{tcolorbox}[colback=primaryblue!10,colframe=primaryblue,top=3pt,bottom=3pt]
+\small
+\textbf{Key Achievement:} The implementation now combines paper-aligned SQLi benchmarking with expanded XSS support and open-source model APIs, making autonomous penetration testing more accessible for education and research.
+\end{tcolorbox}
+
+\end{multicols}
+
+\vspace{0.08cm}
+
+% References - outside multicols for full width
+\noindent\textbf{\color{primaryblue}References}\\[0.2cm]
+\scriptsize
+\noindent
+[1] OWASP, ``OWASP Top 10:2021,'' OWASP Foundation, 2021.
+[2] P.T. Thanh et al., ``Leveraging LLM Agents for Autonomous Web Penetration Testing Targeting SQL Injection Vulnerability,'' IEEE BigData 2025.
+[3] G. Deng et al., ``PentestGPT: Evaluating and harnessing large language models for automated penetration testing,'' USENIX Security 2024.
+[4] H. Kong et al., ``VulnBot: Autonomous penetration testing for a multi-agent collaborative framework,'' arXiv:2501.13411, 2025.
+[5] L. Muzsai et al., ``HackSynth: LLM agent and evaluation framework for autonomous penetration testing,'' arXiv:2412.01778, 2024.
+[6] LangChain Documentation, https://python.langchain.com/
+[7] DVWA - Damn Vulnerable Web Application, https://github.com/digininja/DVWA
+
+\vspace{0.08cm}
+
+\begin{center}
+\colorbox{darkgray}{%
+\parbox{\dimexpr\textwidth-0.4cm\relax}{%
+\centering\color{white}
+\vspace{0.12cm}
+{\small\bfseries Network Security Implementation Project $\bullet$ Agentic AI for OWASP Vulnerability Detection $\bullet$ April 2026}
+\vspace{0.12cm}
+}}
+\end{center}
+
+\end{document}

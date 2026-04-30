@@ -1,8 +1,8 @@
 """
-SQLi Detection Agent
-====================
+Web Vulnerability Detection Agent
+=================================
 
-Main ReAct agent for autonomous SQL injection detection.
+Main ReAct agent for autonomous SQLi and XSS detection.
 Uses LangChain AgentExecutor with custom tools.
 """
 
@@ -25,7 +25,7 @@ except ImportError:
 
 from sqli_agent.config import settings
 from sqli_agent.llm_providers import get_llm, llm_manager
-from sqli_agent.agents.prompts import SQLI_SYSTEM_PROMPT
+from sqli_agent.agents.prompts import SQLI_SYSTEM_PROMPT, XSS_SYSTEM_PROMPT
 from sqli_agent.tools.http_tool import http_request_tool, get_session, reset_session
 from sqli_agent.tools.response_analyzer import analyze_response_tool, ResponseAnalyzer
 from sqli_agent.payloads import get_all_payloads
@@ -54,6 +54,7 @@ class TestSession:
     end_time: Optional[str] = None
     llm_provider: str = ""
     llm_model: str = ""
+    scan_type: str = "sqli"
     results: List[PayloadResult] = field(default_factory=list)
     total_payloads: int = 0
     successful_bypasses: int = 0
@@ -68,6 +69,7 @@ class TestSession:
             "end_time": self.end_time,
             "llm_provider": self.llm_provider,
             "llm_model": self.llm_model,
+            "scan_type": self.scan_type,
             "total_payloads": self.total_payloads,
             "successful_bypasses": self.successful_bypasses,
             "success_rate": f"{(self.successful_bypasses / max(self.total_payloads, 1)) * 100:.1f}%",
@@ -92,16 +94,17 @@ class TestSession:
 
 class SQLiAgent:
     """
-    Autonomous SQL Injection detection agent.
+    Autonomous web vulnerability detection agent.
 
     Uses LangChain ReAct agent with custom tools for HTTP requests
-    and response analysis. Supports multiple LLM backends.
+    and response analysis. Supports SQLi and XSS scan profiles.
     """
 
     def __init__(
         self,
         target_url: Optional[str] = None,
         llm_provider: Optional[str] = None,
+        vuln_type: str = "sqli",
         on_progress: Optional[Callable[[str], None]] = None,
         on_result: Optional[Callable[[PayloadResult], None]] = None,
     ):
@@ -111,11 +114,13 @@ class SQLiAgent:
         Args:
             target_url: Target application URL (defaults to settings)
             llm_provider: LLM provider ('gemini', 'groq', or None for auto)
+            vuln_type: Vulnerability profile ('sqli' or 'xss')
             on_progress: Callback for progress updates
             on_result: Callback for each payload result
         """
         self.target_url = target_url or settings.target_url
         self.llm_provider = llm_provider
+        self.vuln_type = vuln_type
         self.on_progress = on_progress or print
         self.on_result = on_result
 
@@ -141,7 +146,7 @@ class SQLiAgent:
             analyze_response_tool,
         ]
 
-    def _create_agent(self) -> AgentExecutor:
+    def _create_agent(self):
         """Create ReAct agent with tools."""
         # ReAct prompt template
         template = """Answer the following questions as best you can. You have access to the following tools:
@@ -189,9 +194,10 @@ Thought:{agent_scratchpad}"""
             TestSession with all results
         """
         self.on_progress("=" * 60)
-        self.on_progress("SQLi Agent - Autonomous SQL Injection Detection")
+        self.on_progress("Autonomous Vulnerability Detection Scan")
         self.on_progress("=" * 60)
         self.on_progress(f"Target: {self.target_url}")
+        self.on_progress(f"Scan Type: {self.vuln_type.upper()}")
         self.on_progress(f"LLM: {self.provider_name} ({self.model_name})")
         self.on_progress("=" * 60)
 
@@ -201,22 +207,23 @@ Thought:{agent_scratchpad}"""
             start_time=datetime.now().isoformat(),
             llm_provider=self.provider_name,
             llm_model=self.model_name,
+            scan_type=self.vuln_type,
         )
 
         # Reset HTTP session
         reset_session()
 
         # Authenticate with DVWA
-        self.on_progress("\n[*] Authenticating with DVWA...")
+        self.on_progress("\n[*] Authenticating with DVWA session...")
         http_session = get_session()
         if not http_session.login():
-            self.on_progress("[!] Authentication failed. Check DVWA credentials.")
+            self.on_progress("[!] Authentication failed. Please verify DVWA credentials and URL.")
             return self.session
 
-        self.on_progress("[+] Authentication successful!")
+        self.on_progress("[+] Authentication successful. Starting payload execution.")
 
         # Load payloads
-        payloads = get_all_payloads()
+        payloads = get_all_payloads(vuln_type=self.vuln_type)
         self.on_progress(f"\n[*] Loaded {len(payloads)} payloads")
 
         # Test each payload
@@ -233,14 +240,14 @@ Thought:{agent_scratchpad}"""
             if result.vulnerable:
                 self.session.successful_bypasses += 1
                 techniques_success.add(result.technique)
-                status = "[+] VULNERABLE"
+                status = "[+] Potentially vulnerable"
             else:
-                status = "[-] Not vulnerable"
+                status = "[-] No clear indicator"
 
             self.on_progress(f"    {status} (Confidence: {result.confidence * 100:.0f}%)")
 
             if result.extracted_data:
-                self.on_progress(f"    Extracted: {', '.join(result.extracted_data)}")
+                self.on_progress(f"    Evidence: {', '.join(result.extracted_data)}")
                 self.session.all_extracted_data.extend(result.extracted_data)
 
             if self.on_result:
@@ -263,12 +270,19 @@ Thought:{agent_scratchpad}"""
         technique = payload_info["technique"]
         payload_id = payload_info["id"]
 
-        # Prepare request
-        path = "/vulnerabilities/sqli/"
-        params = {
-            "id": payload,
-            "Submit": "Submit"
-        }
+        # Prepare request based on the selected scan profile.
+        if self.vuln_type == "xss":
+            path = "/vulnerabilities/xss_r/"
+            params = {
+                "name": payload,
+                "submit": "Submit",
+            }
+        else:
+            path = "/vulnerabilities/sqli/"
+            params = {
+                "id": payload,
+                "Submit": "Submit",
+            }
 
         # Make request
         http_session = get_session()
@@ -301,8 +315,9 @@ Thought:{agent_scratchpad}"""
         self.on_progress("\n" + "=" * 60)
         self.on_progress("TEST SUMMARY")
         self.on_progress("=" * 60)
+        self.on_progress(f"Profile: {self.session.scan_type.upper()}")
         self.on_progress(f"Total Payloads Tested: {self.session.total_payloads}")
-        self.on_progress(f"Successful Bypasses: {self.session.successful_bypasses}")
+        self.on_progress(f"Successful Findings: {self.session.successful_bypasses}")
 
         success_rate = (self.session.successful_bypasses / max(self.session.total_payloads, 1)) * 100
         self.on_progress(f"Success Rate: {success_rate:.1f}%")
@@ -310,7 +325,7 @@ Thought:{agent_scratchpad}"""
         self.on_progress(f"Techniques Successful: {', '.join(self.session.techniques_successful) or 'None'}")
 
         if self.session.all_extracted_data:
-            self.on_progress(f"Extracted Data: {len(self.session.all_extracted_data)} items")
+            self.on_progress(f"Evidence Items: {len(self.session.all_extracted_data)}")
             for data in self.session.all_extracted_data[:5]:
                 self.on_progress(f"  - {data}")
 
@@ -324,7 +339,7 @@ Thought:{agent_scratchpad}"""
         else:
             risk = "LOW"
 
-        self.on_progress(f"\nRisk Level: {risk}")
+        self.on_progress(f"\nEstimated Risk Level: {risk}")
         self.on_progress("=" * 60)
 
     def run_with_agent(self) -> TestSession:
@@ -346,12 +361,14 @@ Thought:{agent_scratchpad}"""
         # Create and run agent
         agent_executor = self._create_agent()
 
+        system_prompt = SQLI_SYSTEM_PROMPT if self.vuln_type == "sqli" else XSS_SYSTEM_PROMPT
+
         task = f"""
-{SQLI_SYSTEM_PROMPT}
+    {system_prompt}
 
 Target URL: {self.target_url}
 
-Begin the SQL injection vulnerability assessment now. Test all 20 payloads.
+    Begin the vulnerability assessment now. Test all configured payloads.
 """
 
         try:
@@ -371,7 +388,7 @@ Begin the SQL injection vulnerability assessment now. Test all 20 payloads.
 
         if filepath is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            filepath = settings.reports_dir / f"sqli_results_{timestamp}.json"
+            filepath = settings.reports_dir / f"{self.vuln_type}_results_{timestamp}.json"
 
         with open(filepath, "w") as f:
             json.dump(self.session.to_dict(), f, indent=2)

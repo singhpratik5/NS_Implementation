@@ -5,12 +5,20 @@
 **Course:** Network Security
 **Date:** March 22, 2026
 
+## Implementation Update (April 2026)
+
+- Scanner now supports two profiles: `sqli` and `xss`.
+- New payload set added: `sqli_agent/payloads/xss_payloads.json` (20 payloads).
+- LLM providers now include `openrouter` (open-source model API), in addition to Gemini and Groq.
+- CLI supports `--vuln-type` and `-p openrouter`.
+- Latest local test run: `17 passed`.
+
 ---
 
 ## 1. Project Overview
 
 ### 1.1 Problem Statement
-Manual penetration testing for SQL Injection vulnerabilities is:
+Manual penetration testing for SQL Injection and XSS vulnerabilities is:
 - Time-consuming and requires deep expertise
 - Prone to human error and inconsistency
 - Difficult to scale across multiple applications
@@ -18,13 +26,14 @@ Manual penetration testing for SQL Injection vulnerabilities is:
 SQL Injection remains **OWASP Top 10 #3** vulnerability, affecting millions of web applications globally.
 
 ### 1.2 Solution
-An **LLM-powered multi-agent framework** for autonomous SQL Injection detection based on the research paper:
+An **LLM-powered multi-agent framework** for autonomous SQL Injection and XSS detection based on the research paper:
 > *"Leveraging LLM Agents for Autonomous Web Penetration Testing Targeting SQL Injection Vulnerability"*
 
 ### 1.3 Key Features
 - **Autonomous Agent**: Uses ReAct (Reasoning + Acting) paradigm
-- **Multi-LLM Support**: Google Gemini (primary) + Groq (fallback) - both free tiers
+- **Multi-LLM Support**: OpenRouter, Google Gemini, and Groq
 - **20 SQLi Payloads**: Boolean, Time, Error, Union-based techniques
+- **20 XSS Payloads**: Reflected, Attribute, Event, and Script-context techniques
 - **Automated PDF Reports**: Professional reports with statistics and charts
 - **Dual Interface**: CLI and Streamlit Web UI
 
@@ -80,7 +89,7 @@ d:/Network_Sec/NS_Implementation/
 +-- sqli_agent/                    # Main package
 |   +-- __init__.py
 |   +-- config.py                  # Configuration management
-|   +-- llm_providers.py           # Gemini + Groq integration
+|   +-- llm_providers.py           # OpenRouter + Gemini + Groq integration
 |   |
 |   +-- agents/
 |   |   +-- __init__.py
@@ -90,11 +99,12 @@ d:/Network_Sec/NS_Implementation/
 |   +-- tools/
 |   |   +-- __init__.py
 |   |   +-- http_tool.py           # HTTP request tool
-|   |   +-- response_analyzer.py   # SQLi detection logic
+|   |   +-- response_analyzer.py   # SQLi/XSS detection logic
 |   |
 |   +-- payloads/
 |   |   +-- __init__.py
 |   |   +-- sqli_payloads.json     # 20 SQLi payloads
+|   |   +-- xss_payloads.json      # 20 XSS payloads
 |   |
 |   +-- memory/
 |   |   +-- __init__.py
@@ -107,7 +117,7 @@ d:/Network_Sec/NS_Implementation/
 |
 +-- tests/
 |   +-- __init__.py
-|   +-- test_agent.py              # 15 unit tests
+|   +-- test_agent.py              # 17 unit tests
 |
 +-- docker/
 |   +-- docker-compose.yml         # DVWA setup
@@ -128,8 +138,9 @@ d:/Network_Sec/NS_Implementation/
 | Component | Technology | Purpose |
 |-----------|------------|---------|
 | LLM Framework | LangChain | Agent orchestration, tool management |
-| Primary LLM | Google Gemini 2.0 Flash | Main reasoning engine (free tier) |
-| Backup LLM | Groq Llama 3.3 70B | Fallback provider (free tier) |
+| Open-source API | OpenRouter (DeepSeek R1 free default) | Open-source model routing |
+| Primary LLM | Google Gemini 2.0 Flash | Main reasoning engine |
+| Backup LLM | Groq Llama 3.3 70B | High-speed fallback |
 | HTTP Client | Requests | Web request handling |
 | Browser Automation | Playwright | JavaScript-heavy pages |
 | PDF Generation | ReportLab | Professional reports |
@@ -155,12 +166,14 @@ d:/Network_Sec/NS_Implementation/
 
 | Provider | Model | Free Tier Limits | API Key Status |
 |----------|-------|------------------|----------------|
+| OpenRouter | deepseek/deepseek-r1:free (default) | Model-dependent | OPTIONAL |
 | Google Gemini | gemini-2.0-flash | 15 RPM, 1M tokens/day | CONFIGURED |
 | Groq | llama-3.3-70b-versatile | 30 RPM, 14.4K tokens/min | CONFIGURED |
 
 ### 4.2 API Key Sources
 - **Google Gemini**: https://aistudio.google.com/
 - **Groq**: https://console.groq.com/
+- **OpenRouter**: https://openrouter.ai/keys
 
 ---
 
@@ -185,7 +198,7 @@ tests/test_agent.py::TestReporting::test_pdf_generator_initialization PASSED
 tests/test_agent.py::TestReporting::test_visualization_creation PASSED
 tests/test_agent.py::TestAgent::test_agent_initialization PASSED
 
-======================= 15 passed in 14.69s =======================
+======================= 17 passed in 14.85s =======================
 ```
 
 ### 5.2 Live DVWA Scan Results
@@ -253,8 +266,14 @@ python main.py test -t http://localhost:8080/DVWA/
 # Run SQLi scan
 python main.py scan -t http://localhost:8080/DVWA/
 
+# Run XSS scan
+python main.py scan -t http://localhost:8080/DVWA/ --vuln-type xss
+
 # Run with specific LLM
 python main.py scan -t http://localhost:8080/DVWA/ -p gemini
+
+# Run with open-source model API (OpenRouter)
+python main.py scan -t http://localhost:8080/DVWA/ -p openrouter
 
 # Run in autonomous agent mode
 python main.py scan -t http://localhost:8080/DVWA/ --agent-mode
@@ -360,7 +379,7 @@ PDF reports include:
 6. **Extracted Data** - Database info, users, etc.
 7. **Recommendations** - Remediation steps
 
-Reports saved to: `reports/sqli_report_YYYYMMDD_HHMMSS.pdf`
+Reports saved to: `reports/<scan_type>_report_YYYYMMDD_HHMMSS.pdf`
 
 ---
 
@@ -373,7 +392,7 @@ This implementation directly maps to the research paper:
 | Multi-Agent Architecture | LangChain ReAct Agent |
 | ReAct Reasoning Loop | Thought-Action-Observation cycle |
 | RAG Integration | ChromaDB vector store |
-| Multiple LLM Support | Gemini + Groq (paper used GPT-4, Gemini, DeepSeek) |
+| Multiple LLM Support | OpenRouter + Gemini + Groq (paper used GPT-4, Gemini, DeepSeek) |
 | Automated Reporting | ReportLab PDF + Matplotlib charts |
 | DVWA Target | Same as paper's test environment |
 | 4 SQLi Techniques | Boolean, Time, Error, Union (same as paper) |
@@ -400,8 +419,9 @@ This tool addresses:
 | sqli_agent/agents/sqli_agent.py | 250 | Main ReAct agent |
 | sqli_agent/agents/prompts.py | 85 | System prompts |
 | sqli_agent/tools/http_tool.py | 175 | HTTP request tool |
-| sqli_agent/tools/response_analyzer.py | 180 | SQLi detection |
+| sqli_agent/tools/response_analyzer.py | 250+ | SQLi/XSS detection |
 | sqli_agent/payloads/sqli_payloads.json | 120 | 20 payloads |
+| sqli_agent/payloads/xss_payloads.json | 180+ | 20 XSS payloads |
 | sqli_agent/reporting/pdf_generator.py | 280 | PDF reports |
 | sqli_agent/reporting/visualizations.py | 180 | Charts |
 | main.py | 265 | CLI interface |
@@ -459,7 +479,7 @@ This implementation successfully demonstrates:
 5. **Research Paper Implementation** - Follows the cited methodology
 
 The system achieved:
-- 15/15 unit tests passing
+- 17/17 unit tests passing
 - Both LLM APIs verified working
 - PDF report generation functional
 - CLI and Web UI operational

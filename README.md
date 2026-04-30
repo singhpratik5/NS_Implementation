@@ -1,15 +1,16 @@
 # Agentic AI for OWASP Vulnerability Detection
 
-🔐 An LLM-powered multi-agent framework for automated SQL Injection detection, based on the research paper *"Leveraging LLM Agents for Autonomous Web Penetration Testing Targeting SQL Injection Vulnerability"*.
+🔐 An LLM-powered multi-agent framework for automated SQL Injection and XSS detection, based on the research paper *"Leveraging LLM Agents for Autonomous Web Penetration Testing Targeting SQL Injection Vulnerability"*.
 
 ## Features
 
 - 🤖 **Autonomous Agent**: Uses ReAct (Reasoning + Acting) paradigm with LangChain
-- 🔄 **Multi-LLM Support**: Google Gemini & Groq (both have free tiers)
+- 🔄 **Multi-LLM Support**: OpenRouter (open-source models), Google Gemini, and Groq
 - 📊 **Automated Reporting**: Professional PDF reports with statistics and charts
-- 🎯 **OWASP Aligned**: Targets SQL Injection (OWASP Top 10 #3)
+- 🎯 **OWASP Aligned**: Targets Injection and XSS classes
 - 🖥️ **Dual Interface**: CLI and Streamlit Web UI
 - 📝 **20 SQLi Payloads**: Boolean, Time, Error, and Union-based techniques
+- 🧪 **20 XSS Payloads**: Reflected, Attribute, Event, and Script-context techniques
 
 - We are trying improve over: PentestGPT and VulnBot
 ## Architecture
@@ -61,6 +62,7 @@ pip install -r requirements.txt
 cp .env.example .env
 
 # Edit .env and add your API keys:
+# - OPENROUTER_API_KEY from https://openrouter.ai/keys (open-source models)
 # - GOOGLE_API_KEY from https://aistudio.google.com/
 # - GROQ_API_KEY from https://console.groq.com/
 ```
@@ -92,8 +94,14 @@ docker-compose up -d
 # Basic scan
 python main.py scan -t http://localhost:8080/DVWA/
 
+# XSS scan
+python main.py scan -t http://localhost:8080/DVWA/ --vuln-type xss
+
 # With specific LLM provider
 python main.py scan -t http://localhost:8080/DVWA/ -p gemini
+
+# Use open-source model API through OpenRouter
+python main.py scan -t http://localhost:8080/DVWA/ -p openrouter
 
 # Full autonomous agent mode
 python main.py scan -t http://localhost:8080/DVWA/ --agent-mode
@@ -117,7 +125,7 @@ streamlit run app.py
 NS_Implementation/
 ├── sqli_agent/                    # Main package
 │   ├── config.py                  # Configuration management
-│   ├── llm_providers.py           # LLM initialization (Gemini/Groq)
+│   ├── llm_providers.py           # LLM initialization (OpenRouter/Gemini/Groq)
 │   ├── agents/
 │   │   ├── sqli_agent.py          # Main ReAct agent
 │   │   └── prompts.py             # System prompts
@@ -126,6 +134,7 @@ NS_Implementation/
 │   │   └── response_analyzer.py   # SQLi indicator detection
 │   ├── payloads/
 │   │   └── sqli_payloads.json     # 20 SQLi payloads
+│   │   └── xss_payloads.json      # 20 XSS payloads
 │   └── reporting/
 │       ├── pdf_generator.py       # PDF report generation
 │       └── visualizations.py      # Charts and graphs
@@ -152,6 +161,7 @@ NS_Implementation/
 
 | Provider | Model | Free Tier | Sign Up |
 |----------|-------|-----------|---------|
+| OpenRouter | DeepSeek R1 (free) | Varies by routed model | https://openrouter.ai/ |
 | Google Gemini | Gemini 2.0 Flash | 15 RPM, 1M tokens/day | https://aistudio.google.com/ |
 | Groq | Llama 3.3 70B | 30 RPM, 14.4K tokens/min | https://console.groq.com/ |
 

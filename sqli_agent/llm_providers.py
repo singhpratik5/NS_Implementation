@@ -2,7 +2,7 @@
 LLM Provider Factory
 ====================
 
-Initializes and manages LLM providers (Google Gemini, Groq).
+Initializes and manages LLM providers (Google Gemini, Groq, OpenRouter).
 Supports automatic fallback if primary provider fails.
 """
 
@@ -36,6 +36,23 @@ def get_groq_llm(temperature: float = 0.1) -> BaseChatModel:
     )
 
 
+def get_openrouter_llm(temperature: float = 0.1) -> BaseChatModel:
+    """Initialize OpenRouter-backed chat model (typically open-source models)."""
+    try:
+        from langchain_openai import ChatOpenAI
+    except ImportError as exc:
+        raise ImportError(
+            "OpenRouter provider requires langchain-openai. Install it with: pip install langchain-openai"
+        ) from exc
+
+    return ChatOpenAI(
+        model=settings.openrouter_model,
+        api_key=settings.openrouter_api_key,
+        base_url="https://openrouter.ai/api/v1",
+        temperature=temperature,
+    )
+
+
 def get_llm(
     provider: Optional[str] = None,
     temperature: float = 0.1,
@@ -58,23 +75,35 @@ def get_llm(
     # Get primary LLM
     if provider == "gemini":
         primary_llm = get_gemini_llm(temperature)
-        fallback_provider = "groq"
-    else:
+        fallback_order = ["groq", "openrouter"]
+    elif provider == "groq":
         primary_llm = get_groq_llm(temperature)
-        fallback_provider = "gemini"
+        fallback_order = ["gemini", "openrouter"]
+    elif provider == "openrouter":
+        primary_llm = get_openrouter_llm(temperature)
+        fallback_order = ["groq", "gemini"]
+    else:
+        raise ValueError(f"Unsupported provider: {provider}")
 
     # Add fallback if requested and available
     if with_fallback:
         api_keys = settings.validate_api_keys()
-        if api_keys.get(fallback_provider):
+        fallback_models = []
+        for fallback_provider in fallback_order:
+            if not api_keys.get(fallback_provider):
+                continue
             try:
                 if fallback_provider == "gemini":
-                    fallback_llm = get_gemini_llm(temperature)
-                else:
-                    fallback_llm = get_groq_llm(temperature)
-                return primary_llm.with_fallbacks([fallback_llm])
+                    fallback_models.append(get_gemini_llm(temperature))
+                elif fallback_provider == "groq":
+                    fallback_models.append(get_groq_llm(temperature))
+                elif fallback_provider == "openrouter":
+                    fallback_models.append(get_openrouter_llm(temperature))
             except Exception:
-                pass  # Fallback not available, continue with primary
+                continue
+
+        if fallback_models:
+            return primary_llm.with_fallbacks(fallback_models)
 
     return primary_llm
 
@@ -109,7 +138,14 @@ class LLMProviderManager:
             "primary": self.provider_name,
             "gemini_configured": api_keys["gemini"],
             "groq_configured": api_keys["groq"],
-            "model": settings.gemini_model if self.provider_name == "gemini" else settings.groq_model,
+            "openrouter_configured": api_keys["openrouter"],
+            "model": (
+                settings.gemini_model
+                if self.provider_name == "gemini"
+                else settings.groq_model
+                if self.provider_name == "groq"
+                else settings.openrouter_model
+            ),
         }
 
 

@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Any, Optional
 import io
+from html import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -97,6 +98,11 @@ class PDFReportGenerator:
             spaceAfter=5
         ))
 
+    @staticmethod
+    def _safe_text(value: Any) -> str:
+        """Escape dynamic text so ReportLab doesn't parse it as XML/HTML markup."""
+        return escape(str(value), quote=False)
+
     def generate(
         self,
         session_data: Dict,
@@ -116,7 +122,8 @@ class PDFReportGenerator:
         """
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            output_path = settings.reports_dir / f"sqli_report_{timestamp}.pdf"
+            scan_type = session_data.get("scan_type", "sqli")
+            output_path = settings.reports_dir / f"{scan_type}_report_{timestamp}.pdf"
 
         # Create document
         doc = SimpleDocTemplate(
@@ -139,7 +146,7 @@ class PDFReportGenerator:
         story.extend(self._create_executive_summary(session_data))
 
         # Methodology
-        story.extend(self._create_methodology_section())
+        story.extend(self._create_methodology_section_for_scan(session_data.get("scan_type", "sqli")))
 
         # Statistics
         story.extend(self._create_statistics_section(session_data))
@@ -163,12 +170,14 @@ class PDFReportGenerator:
     def _create_title_page(self, data: Dict) -> List:
         """Create title page content."""
         elements = []
+        scan_type = data.get("scan_type", "sqli")
+        title = "SQL Injection" if scan_type == "sqli" else "Cross-Site Scripting (XSS)"
 
         elements.append(Spacer(1, 2 * inch))
 
         # Title
         elements.append(Paragraph(
-            "SQL Injection Vulnerability<br/>Assessment Report",
+            f"{title} Vulnerability<br/>Assessment Report",
             self.styles['CustomTitle']
         ))
 
@@ -176,7 +185,7 @@ class PDFReportGenerator:
 
         # Target info
         elements.append(Paragraph(
-            f"Target: {data.get('target_url', 'N/A')}",
+            f"Target: {self._safe_text(data.get('target_url', 'N/A'))}",
             self.styles['Subtitle']
         ))
 
@@ -228,29 +237,37 @@ class PDFReportGenerator:
     def _create_executive_summary(self, data: Dict) -> List:
         """Create executive summary section."""
         elements = []
+        scan_type = data.get("scan_type", "sqli")
+        vuln_name = "SQL injection" if scan_type == "sqli" else "XSS"
 
         elements.append(Paragraph("Executive Summary", self.styles['SectionHeader']))
 
         success_rate = float(data.get('success_rate', '0%').replace('%', ''))
 
+        impact_text = (
+            "to session hijacking, malicious script execution, and credential theft"
+            if scan_type == "xss"
+            else "to database manipulation attacks"
+        )
+
         if success_rate >= 70:
             risk = "CRITICAL"
-            summary = f"""The assessment revealed <b>critical SQL injection vulnerabilities</b> in the target
+            summary = f"""The assessment revealed <b>critical {vuln_name} vulnerabilities</b> in the target
             application. With a {success_rate:.0f}% payload success rate, the application is highly susceptible
-            to database manipulation attacks. Immediate remediation is strongly recommended."""
+            {impact_text}. Immediate remediation is strongly recommended."""
         elif success_rate >= 40:
             risk = "HIGH"
-            summary = f"""The assessment identified <b>significant SQL injection vulnerabilities</b>.
+            summary = f"""The assessment identified <b>significant {vuln_name} vulnerabilities</b>.
             A {success_rate:.0f}% success rate indicates exploitable weaknesses that could lead to
             unauthorized data access. Remediation should be prioritized."""
         elif success_rate > 0:
             risk = "MEDIUM"
-            summary = f"""The assessment found <b>some SQL injection vulnerabilities</b> with a
+            summary = f"""The assessment found <b>some {vuln_name} vulnerabilities</b> with a
             {success_rate:.0f}% success rate. While not immediately critical, these issues should
             be addressed to improve application security."""
         else:
             risk = "LOW"
-            summary = """The assessment found <b>no exploitable SQL injection vulnerabilities</b>
+            summary = f"""The assessment found <b>no exploitable {vuln_name} vulnerabilities</b>
             with the tested payloads. The application demonstrates adequate input validation
             for the tested parameters."""
 
@@ -279,24 +296,32 @@ class PDFReportGenerator:
 
         return elements
 
-    def _create_methodology_section(self) -> List:
-        """Create methodology section."""
+    def _create_methodology_section_for_scan(self, scan_type: str) -> List:
+        """Create methodology section for a specific scan type."""
         elements = []
 
         elements.append(Paragraph("Methodology", self.styles['SectionHeader']))
 
         methodology_text = """The assessment was conducted using an LLM-powered multi-agent framework
         based on the ReAct (Reasoning and Acting) paradigm. The agent systematically tested the target
-        application using four SQL injection techniques:"""
+        application using four payload techniques:"""
 
         elements.append(Paragraph(methodology_text, self.styles['CustomBody']))
 
-        techniques = [
-            "<b>Boolean-based:</b> Manipulates WHERE clause logic to bypass authentication",
-            "<b>Time-based:</b> Uses database SLEEP functions to confirm blind injection",
-            "<b>Error-based:</b> Forces database errors to extract information",
-            "<b>Union-based:</b> Appends SELECT queries to extract data directly"
-        ]
+        if scan_type == "xss":
+            techniques = [
+                "<b>Reflected:</b> Tests direct payload reflection in HTML output",
+                "<b>Attribute:</b> Probes attribute context break-outs and URI sinks",
+                "<b>Event:</b> Tests inline JavaScript event-handler injection",
+                "<b>Script-context:</b> Attempts JavaScript string or script-tag break-out"
+            ]
+        else:
+            techniques = [
+                "<b>Boolean-based:</b> Manipulates WHERE clause logic to bypass authentication",
+                "<b>Time-based:</b> Uses database SLEEP functions to confirm blind injection",
+                "<b>Error-based:</b> Forces database errors to extract information",
+                "<b>Union-based:</b> Appends SELECT queries to extract data directly"
+            ]
 
         for technique in techniques:
             elements.append(Paragraph(f"• {technique}", self.styles['CustomBody']))
@@ -365,7 +390,7 @@ class PDFReportGenerator:
             elements.append(Paragraph("Extracted Data:", self.styles['FindingTitle']))
 
             for item in extracted[:10]:  # Limit to 10 items
-                elements.append(Paragraph(f"• {item}", self.styles['CustomBody']))
+                elements.append(Paragraph(f"• {self._safe_text(item)}", self.styles['CustomBody']))
 
         return elements
 
@@ -387,7 +412,7 @@ class PDFReportGenerator:
 
         except Exception as e:
             elements.append(Paragraph(
-                f"Charts could not be generated: {str(e)}",
+                f"Charts could not be generated: {self._safe_text(str(e))}",
                 self.styles['CustomBody']
             ))
 
@@ -411,7 +436,7 @@ class PDFReportGenerator:
 
         for i, result in enumerate(vulnerable_results[:15], 1):  # Limit to 15
             elements.append(Paragraph(
-                f"Finding #{i}: {result.get('payload_id', 'N/A')}",
+                f"Finding #{i}: {self._safe_text(result.get('payload_id', 'N/A'))}",
                 self.styles['FindingTitle']
             ))
 
@@ -424,7 +449,7 @@ class PDFReportGenerator:
 
             elements.append(Paragraph("Payload:", self.styles['CustomBody']))
             elements.append(Paragraph(
-                result.get('payload', 'N/A'),
+                self._safe_text(result.get('payload', 'N/A')),
                 self.styles['CodeBlock']
             ))
 
@@ -432,7 +457,7 @@ class PDFReportGenerator:
             if indicators:
                 elements.append(Paragraph("Indicators:", self.styles['CustomBody']))
                 for indicator in indicators:
-                    elements.append(Paragraph(f"• {indicator}", self.styles['CustomBody']))
+                    elements.append(Paragraph(f"• {self._safe_text(indicator)}", self.styles['CustomBody']))
 
             elements.append(Spacer(1, 0.1 * inch))
 

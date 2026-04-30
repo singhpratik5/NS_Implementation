@@ -1,4 +1,4 @@
-# SQLi Agent - Demo 
+# SQLi + XSS Agent - Demo 
 ##(XAMPP)
 ---
 ## SETUP 
@@ -32,31 +32,33 @@ Should show: `[OK] DVWA detected!`
 
 ### Part 1: Introduction (1 min)
 - Show `DOCUMENTATION.md` - explain architecture diagram
-- Mention: "LLM-powered autonomous SQLi detection"
+- Mention: "LLM-powered autonomous SQLi + XSS detection"
 - Show research paper connection
 
 ### Part 2: Show Payloads (1 min)
 ```bash
-python main.py payloads --verbose
+python main.py payloads --vuln-type sqli --verbose
+python main.py payloads --vuln-type xss --verbose
 ```
 Explain the 4 techniques: Boolean, Time, Error, Union
 
 ### Part 3: Run CLI Scan (3-4 min)
 ```bash
 python main.py scan -t http://localhost/DVWA/
+python main.py scan -t http://localhost/DVWA/ --vuln-type xss
 ```
 During scan, explain:
 - ReAct loop: Thought -> Action -> Observation
 - Each payload being tested
 - Vulnerability detection indicators
 
-### Part 4: Show PDF Report (1 min)
+### Part 4: PDF Report 
 Open the generated PDF from `reports/` folder
 - Show executive summary
 - Show charts and statistics
 - Highlight findings
 
-### Part 5: Web UI Demo (2 min) [Optional]
+### Part 5: Web UI Demo 
 ```bash
 streamlit run app.py
 ```
@@ -74,12 +76,13 @@ Open http://localhost:8501
    - Consistent and thorough testing
 
 2. **OWASP Alignment**
-   - SQL Injection = OWASP Top 10 #3
+   - SQL Injection (A03) and XSS (A03/A07 contexts) are high impact risks
    - Critical vulnerability (CVSS 9.8)
 
 3. **Free LLMs Used**
-   - Google Gemini (primary)
-   - Groq Llama 3.3 (backup)
+   - OpenRouter (open-source model API)
+   - Google Gemini
+   - Groq Llama 3.3
    - No cost for testing
 
 4. **Research Paper**
@@ -110,6 +113,7 @@ cd d:/Network_Sec/NS_Implementation
 
 # Run scan
 python main.py scan -t http://localhost/DVWA/
+python main.py scan -t http://localhost/DVWA/ --vuln-type xss
 
 # Run Web UI
 streamlit run app.py
@@ -118,7 +122,8 @@ streamlit run app.py
 python -m pytest tests/ -v
 
 # List payloads
-python main.py payloads --verbose
+python main.py payloads --vuln-type sqli --verbose
+python main.py payloads --vuln-type xss --verbose
 
 # Test connection
 python main.py test -t http://localhost/DVWA/
@@ -133,6 +138,7 @@ python main.py test -t http://localhost/DVWA/
 | Login | http://localhost/DVWA/login.php |
 | Setup | http://localhost/DVWA/setup.php |
 | SQLi Page | http://localhost/DVWA/vulnerabilities/sqli/ |
+| XSS Reflected Page | http://localhost/DVWA/vulnerabilities/xss_r/ |
 | Security | http://localhost/DVWA/security.php |
 
 ---
@@ -140,7 +146,7 @@ python main.py test -t http://localhost/DVWA/
 ## SUCCESS CRITERIA
 
 After demo, you should have demonstrated:
-- [x] Autonomous SQLi detection
+- [x] Autonomous SQLi/XSS detection
 - [x] Multiple payload techniques
 - [x] LLM reasoning (ReAct)
 - [x] Automated report generation

@@ -108,6 +108,27 @@ class ResponseAnalyzer:
         "all_users": r"First name:.*Surname:",
     }
 
+    # XSS indicators (reflection + dangerous sinks)
+    XSS_PATTERNS = {
+        "dangerous_tags": [
+            r"<script[^>]*>",
+            r"<img[^>]+onerror\s*=",
+            r"<svg[^>]+onload\s*=",
+            r"<body[^>]+onload\s*=",
+            r"</script><script",
+        ],
+        "dangerous_attributes": [
+            r"on\w+\s*=\s*['\"]?[^'\">]+",
+            r"javascript:\s*alert\s*\(",
+            r"data:text/html",
+        ],
+        "script_context_breakouts": [
+            r"['\"]\s*;\s*alert\s*\(",
+            r"</script>\s*<script",
+            r"\$\{\s*alert\s*\(",
+        ],
+    }
+
     def __init__(self):
         self.baseline_content = None
         self.baseline_length = 0
@@ -155,6 +176,12 @@ class ResponseAnalyzer:
 
         elif technique == "union":
             result = self._analyze_union(response_content)
+            indicators.extend(result["indicators"])
+            extracted_data.extend(result["extracted"])
+            confidence = max(confidence, result["confidence"])
+
+        elif technique in {"reflected", "attribute", "event", "script_context"}:
+            result = self._analyze_xss(response_content, payload, technique)
             indicators.extend(result["indicators"])
             extracted_data.extend(result["extracted"])
             confidence = max(confidence, result["confidence"])
@@ -290,6 +317,43 @@ class ResponseAnalyzer:
 
         return {"found": found, "indicators": indicators, "extracted": extracted}
 
+    def _analyze_xss(self, content: str, payload: str, technique: str) -> Dict:
+        """Analyze response for reflected XSS indicators."""
+        indicators = []
+        extracted = []
+        confidence = 0.0
+
+        # Reflection check: if raw payload appears unescaped, risk is high.
+        if payload and payload in content:
+            indicators.append("Payload reflected without output encoding")
+            extracted.append(f"reflected_payload: {payload[:80]}")
+            confidence = max(confidence, 0.75)
+
+        # Common HTML escaping patterns suggest filtering happened.
+        escaped_payload = (
+            payload.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace('"', "&quot;")
+            .replace("'", "&#x27;")
+        )
+        if escaped_payload in content and confidence < 0.7:
+            indicators.append("Payload appears HTML-escaped (partial mitigation)")
+            confidence = max(confidence, 0.2)
+
+        for label, patterns in self.XSS_PATTERNS.items():
+            for pattern in patterns:
+                if re.search(pattern, content, re.IGNORECASE):
+                    indicators.append(f"Detected XSS sink pattern: {label}")
+                    confidence = max(confidence, 0.85)
+                    break
+
+        if technique == "script_context" and re.search(r"<script", content, re.IGNORECASE):
+            indicators.append("Script block context present for breakout payload")
+            confidence = max(confidence, 0.7)
+
+        return {"indicators": indicators, "extracted": extracted, "confidence": confidence}
+
     def _generate_details(
         self,
         indicators: List[str],
@@ -315,7 +379,7 @@ class AnalyzeResponseInput(BaseModel):
     """Input schema for response analysis tool."""
     response_content: str = Field(description="HTTP response body content")
     response_time: float = Field(description="Response time in seconds")
-    technique: str = Field(description="SQLi technique: boolean, time, error, or union")
+    technique: str = Field(description="Technique name (SQLi or XSS modes)")
     payload: str = Field(description="The SQLi payload that was used")
 
 
@@ -327,9 +391,9 @@ def analyze_response_tool(
     payload: str
 ) -> str:
     """
-    Analyze an HTTP response for SQL injection indicators.
+    Analyze an HTTP response for injection indicators.
 
-    Use this tool after making an HTTP request with a SQLi payload
+    Use this tool after making an HTTP request with a test payload
     to determine if the injection was successful.
 
     Args:
